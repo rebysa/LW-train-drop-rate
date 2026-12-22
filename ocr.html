@@ -294,7 +294,7 @@
   .wmeta  { font-size: .72rem; color: var(--muted); letter-spacing: .5px; margin-top: 6px; }
   .save-img-btn { margin-top: 14px; }
 
-  /* Storico vincitori — puro log, non tocca in alcun modo la logica del sorteggio */
+  /* Storico vincitori e statistiche */
   .history-panel {
     display: none; max-width: 680px; margin: 14px auto 0;
     background: var(--panel); border: 1px solid var(--border);
@@ -339,6 +339,20 @@
     .badge-warn { font-size: .78rem; }
   }
 
+  .range-hint { color:#8295af; }
+  .cycle-info { text-align:center; font-weight:700; color:var(--silver); }
+  .cycle-winners { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-top:8px; }
+  .cycle-winners span { background:#111e35; border:1px solid var(--border); border-radius:6px; padding:3px 8px; color:var(--gold); font-size:.84rem; overflow-wrap:anywhere; }
+  .verify-btn { margin:4px 0 0; padding:3px 7px; color:var(--gold); border:1px solid var(--border); border-radius:5px; background:#111e35; font:inherit; font-size:.72rem; cursor:pointer; max-width:100%; overflow-wrap:anywhere; }
+  .name-cell { min-width:0; } .name-input { min-width:0; }
+  .td-name { min-width:0; } .td-pts { width:32%; }
+  .stats-panel { margin-top:12px; padding-top:12px; border-top:1px solid var(--border); }
+  .stats-panel summary { cursor:pointer; color:var(--accent); font-weight:700; }
+  .stats-table { display:block; overflow-x:auto; margin-top:8px; }
+  .stats-table th,.stats-table td { padding:6px; text-align:right; font-size:.81rem; }
+  .stats-table th:first-child,.stats-table td:first-child { text-align:left; overflow-wrap:anywhere; }
+  .stats-note { margin:8px 0; font-size:.76rem; color:var(--silver); }
+  .wname[readonly] { cursor:default; }
   #canvas { display: none; }
 </style>
 </head>
@@ -384,9 +398,9 @@
   <div class="range-box">
     <label style="display:flex; align-items:center; gap:9px; cursor:pointer; font-size:.9rem; color:#e2eaf5;">
       <input type="checkbox" id="mergeToggle" checked style="width:18px; height:18px; accent-color:var(--accent);"/>
-      Unisci le letture doppie con lo stesso punteggio
+      Unisci le letture doppie dello stesso giocatore
     </label>
-    <div class="range-hint">Lo stesso giocatore letto più volte (2 filtri × ogni screenshot) appare una volta sola. Non rimuove mai giocatori con punteggi diversi. Togli la spunta per vedere ogni singola lettura e revisionare a mano.</div>
+    <div class="range-hint">Unisce solo letture dello stesso nome, mai giocatori diversi per il solo punteggio. Togli la spunta per revisionare le letture: ogni nome ha comunque un solo biglietto.</div>
   </div>
 
   <div class="range-box">
@@ -400,9 +414,16 @@
     </div>
     <div class="pwd-error" id="pwdError">Password errata</div>
     <textarea id="roster" class="excl" rows="5" placeholder="Nuclear Maximus&#10;Kilfx&#10;Tink3r Z&#10;Saxoninette&#10;..." autocomplete="off" spellcheck="false" readonly></textarea>
-    <div class="range-hint">Incolla qui i nomi esatti dei membri: il tool corregge le letture OCR sul nome giusto (es. "axoninette" → "Saxoninette"). I nomi non presenti in rosa vengono segnalati con ⚠ in tabella. Facoltativo ma molto consigliato. Salvato nel browser. Protetta da password contro modifiche accidentali — 🔒 per sbloccare.</div>
+    <div class="range-hint">Incolla qui i nomi esatti dei membri: il tool riconosce le corrispondenze esatte e propone correzioni OCR da confermare. I nomi dubbi restano esclusi finché non vengono verificati. Facoltativo ma molto consigliato. Salvato nel browser. Protetta da password contro modifiche accidentali — 🔒 per sbloccare.</div>
   </div>
 
+  <div class="range-box" id="cycleBox">
+    <div class="range-title">📅 Ciclo estrazioni · martedì–sabato</div>
+    <div id="cycleInfo" class="cycle-info"></div>
+    <div id="cycleWinners" class="cycle-winners"></div>
+    <div style="text-align:center;margin-top:8px"><button type="button" class="btn-sm" id="cycleHistoryBtn">📜 Storico e statistiche</button></div>
+    <div class="range-hint">Una vittoria per giocatore per ciclo. Reset automatico martedì alle 00:00 (ora italiana). Dati conservati solo in questo browser.</div>
+  </div>
   <div id="file-list"></div>
   <div id="prog-wrap"><div id="prog-bar"></div></div>
   <div id="prog-label"></div>
@@ -418,13 +439,13 @@
     </tr></thead>
     <tbody id="tableBody"></tbody>
   </table>
-  <div class="edit-hint">✏️ <strong>Nome e punti sono modificabili:</strong> tocca il nome letto dall'OCR, correggilo e poi procedi con l'estrazione.</div>
+  <div class="edit-hint">✏️ <strong>Nome e punti sono modificabili:</strong> correggi o conferma i nomi e i punti dubbi prima di estrarre. I vincitori non sono modificabili dopo la registrazione.</div>
 </div>
 
 <div id="winner-banner">
   <button class="wclose" id="wclose" title="Chiudi">✕</button>
   <div class="wlabel">🎰 Vincitore Estratto</div>
-  <input type="text" class="wname" id="wname" aria-label="Nome del vincitore, modificabile" title="Tocca per modificare il nome del vincitore" autocomplete="off" spellcheck="false"/>
+  <input type="text" class="wname" id="wname" aria-label="Nome del vincitore" title="Il risultato registrato non è modificabile" readonly autocomplete="off" spellcheck="false"/>
   <div class="wpts"  id="wpts"></div>
   <div class="wmeta" id="wmeta"></div>
   <button class="btn-sm save-img-btn" id="saveImgBtn">📸 Salva immagine</button>
@@ -444,10 +465,11 @@
     <button type="button" class="history-clear" id="historyClearBtn">🗑 Cancella storico</button>
   </div>
   <div id="historyList"></div>
+  <details class="stats-panel"><summary>📊 Statistiche partecipazioni e vittorie</summary><div id="statsList"></div></details>
 </div>
 
 <footer style="text-align:center; margin:40px auto 0; max-width:680px; color:var(--muted); font-size:.72rem; letter-spacing:1px; line-height:1.6;">
-  legX Estrazione · <strong style="color:var(--silver);">v4.9</strong> — immagine vincitore in formato foto (anteprima grande in chat) · 🌹 dedicata a rebysa · storico estrazioni 📜 · range punti salvato · rosa protetta da password 🔒 · layout mobile corretto · estrazione fluida senza doppio-click · cancella-riga · badge rosa ⚠ · punti modificabili con incertezza segnalata · RNG crittografico<br>
+  legX Estrazione · <strong style="color:var(--silver);">v5.0</strong> · Ciclo settimanale · Estrazione uniforme · OCR<br>
   rebysa 🌹 · All rights reserved
 </footer>
 
@@ -467,10 +489,43 @@ const imageInput=$("imageInput"), readBtn=$("readBtn"), tableBody=$("tableBody")
 const ctx2d = canvas.getContext("2d", { willReadFrequently: true });
 
 /* players: { name, points, source, eligible, reason, inRoster } — solo membri [legX]
-   mergedPlayers = lista completa dopo il merge; players = filtrata (escluso il tuo nome) */
+   mergedPlayers = lista completa dopo il merge; players = righe ordinate con ammissibilità aggiornata */
 let files=[], rawDets=[], mergedPlayers=[], manualPlayers=[], players=[], winnerIdx=-1, ocrWorker=null, currentLabel="";
+let drawBusy=false, drawTimer=null;
+const DRAW_TIMEZONE="Europe/Rome";
+const WINNER_HISTORY_KEY="legx-winner-history";
+const WINNER_DISMISSED_KEY="legx-winner-dismissed-ts";
+const DRAW_LOCK="legx-uniform-draw-v5";
+const cycleDateFormatter=new Intl.DateTimeFormat("en-CA",{timeZone:DRAW_TIMEZONE,year:"numeric",month:"2-digit",day:"2-digit"});
+function cycleFor(ts=Date.now()){
+  const parts=Object.fromEntries(cycleDateFormatter.formatToParts(new Date(ts)).filter(p=>p.type!=="literal").map(p=>[p.type,p.value]));
+  const day=new Date(Date.UTC(+parts.year,+parts.month-1,+parts.day));
+  const weekday=day.getUTCDay();
+  const start=new Date(day); start.setUTCDate(day.getUTCDate()-((weekday+5)%7));
+  const end=new Date(start); end.setUTCDate(start.getUTCDate()+4);
+  return {key:start.toISOString().slice(0,10), end:end.toISOString().slice(0,10), active:weekday>=2&&weekday<=6};
+}
+function winnerKey(entry){ return entry.key || normalizeKey(entry.name); }
+function entriesForCycle(history,cycle){ return history.filter(e=>cycleFor(e.ts).key===cycle.key && cycleFor(e.ts).active); }
+function wonKeys(history,cycle){ return new Set(entriesForCycle(history,cycle).map(winnerKey).filter(Boolean)); }
+function dateLabel(date){ return date.split("-").reverse().join("/"); }
+function readHistoryStrict(){
+  const raw=localStorage.getItem(WINNER_HISTORY_KEY);
+  const history=raw===null?[]:JSON.parse(raw);
+  if(!Array.isArray(history)||history.some(e=>!e||typeof e.name!=="string"||!normalizeKey(e.name)||!Number.isFinite(e.ts)||!Number.isFinite(new Date(e.ts).getTime()))) throw new Error("Storico non valido");
+  return history;
+}
+function withDrawLock(fn){
+  return navigator.locks?.request ? navigator.locks.request(DRAW_LOCK,fn) : Promise.resolve().then(fn);
+}
+function renderCycle(history,cycle){
+  const entries=entriesForCycle(history,cycle);
+  const winners=new Map(entries.map(e=>[winnerKey(e),e.name]));
+  $("cycleInfo").textContent=`${dateLabel(cycle.key)} – ${dateLabel(cycle.end)} · ${winners.size} vincitori unici${cycle.active?"":" · estrazioni chiuse"}`;
+  $("cycleWinners").replaceChildren(...Array.from(winners.values(),name=>{const el=document.createElement("span");el.textContent="🏆 "+name;return el;}));
+}
 
-/* ── RNG crittografico, uniforme (rejection sampling → nessun bias, non "truccabile") ── */
+/* ── RNG crittografico, uniforme (rejection sampling → nessun bias da modulo) ── */
 function randInt(n){
   if(n<=1) return 0;
   const uint=new Uint32Array(1);
@@ -480,7 +535,7 @@ function randInt(n){
   return x % n;
 }
 
-/* nome da escludere: caricato/salvato nel browser */
+/* Nome personale, per riconoscere le letture duplicate. */
 try{ myNameEl.value=localStorage.getItem("legx-my-name")||""; }catch(_){}
 myNameEl.addEventListener("blur",()=>{
   try{ localStorage.setItem("legx-my-name", myNameEl.value.trim()); }catch(_){}
@@ -628,6 +683,7 @@ dropZone.addEventListener("drop", e=>{
 imageInput.addEventListener("change",()=>{ addFiles([...imageInput.files]); imageInput.value=""; });
 
 function addFiles(newFiles) {
+  if(drawBusy) return;
   newFiles.forEach(f=>{ if (!files.find(x=>x.name===f.name&&x.size===f.size)) files.push(f); });
   renderFileList();
   readBtn.disabled=!files.length;
@@ -789,7 +845,7 @@ function cleanName(s){
   let out = String(s)
     .replace(/^\s*\d{1,3}\s+/,"")
     .replace(/\bWAR\b/gi,"")
-    .replace(/[^a-zA-Z0-9 _\-.]/g,"")
+    .replace(/[^\p{L}\p{M}\p{N} _\-.]/gu,"")
     .replace(/\s+[._\-]+(?=\s|$)/g," ")
     .replace(/\s+/g," ").trim();
 
@@ -809,9 +865,9 @@ function cleanName(s){
 function isValidName(s){
   if(!s||s.length<2) return false;
   if(/^\d+$/.test(s)) return false;
-  return (s.match(/[a-zA-Z]/g)||[]).length>=2;
+  return (s.match(/\p{L}/gu)||[]).length>=2;
 }
-function normalizeKey(s){ return s.toLowerCase().replace(/[^a-z0-9]/g,""); }
+function normalizeKey(s){ return String(s??"").normalize("NFKD").toLowerCase().replace(/\p{M}/gu,"").replace(/[^\p{L}\p{N}]/gu,""); }
 
 /* ══════════════════════════════════════════════════════
    MERGE — voto di maggioranza sui punti (robusto agli errori OCR)
@@ -854,7 +910,7 @@ function canonicalizeName(name){
   if(!me) return name;
   const meK=normalizeKey(me), nK=normalizeKey(name);
   if(!nK) return name;
-  if(nK===meK || levenshtein(nK,meK)<=1) return me;
+  if(nK===meK) return me;
   return name;
 }
 
@@ -865,18 +921,19 @@ function loadRoster(){
     .map(s=>({orig:s, key:normalizeKey(s)})).filter(r=>r.key);
 }
 function rosterMatch(name){
-  if(!roster.length) return null;
   const k=normalizeKey(name);
   if(!k) return null;
-  const exact=roster.find(r=>r.key===k);
-  if(exact) return exact.orig;
-  let best=null, bestD=Infinity;
-  roster.forEach(r=>{ const d=levenshtein(k,r.key); if(d<bestD){ bestD=d; best=r; } });
-  if(best){
-    const thr=Math.max(2, Math.round(best.key.length*0.34));
-    if(bestD<=thr) return best.orig;
-  }
-  return null;
+  const exact=roster.filter(r=>r.key===k);
+  return exact.length===1 ? exact[0].orig : null;
+}
+// Correzioni non esatte: mai applicate senza conferma della persona che estrae.
+function rosterSuggestion(name){
+  const k=normalizeKey(name);
+  if(!k || k.length<4) return null;
+  const ranked=roster.map(r=>({name:r.orig, distance:levenshtein(k,r.key)})).sort((a,b)=>a.distance-b.distance);
+  const first=ranked[0];
+  if(!first || first.distance>(k.length>=9?2:1) || ranked[1]?.distance===first.distance) return null;
+  return first.name;
 }
 
 function bestPoints(arr){
@@ -908,8 +965,7 @@ function buildPlayers(dets){
       altPoints: uniq.filter(v=>v!==chosen).sort((a,b)=>b-a)      // gli altri valori visti
     });
   });
-  const matchedPts=new Set(matchedOut.map(e=>e.points));
-  const unmatchedOut=mergeDetections(unmatched).filter(e=>!matchedPts.has(e.points))
+  const unmatchedOut=mergeDetections(unmatched)
     .map(e=>({ ...e, inRoster:false }));
   return matchedOut.concat(unmatchedOut).sort((a,b)=>b.points-a.points);
 }
@@ -920,49 +976,26 @@ function sameNameExact(a,b){
 }
 
 function mergeDetections(dets){
-  const byPts=new Map();
-  dets.forEach(d=>{
-    if(isNaN(d.points)) return;
-    if(!byPts.has(d.points)) byPts.set(d.points,{entries:[],sources:new Set()});
-    const g=byPts.get(d.points);
-    g.entries.push({ name:d.name, conf:d.conf||0 });
-    g.sources.add(d.source);
-  });
-  let groups=[...byPts.entries()].map(([points,g])=>({
-    points,
-    name: pickBest(g.entries),
-    conf: Math.max(0, ...g.entries.map(e=>e.conf)),
-    support: g.entries.length,
-    sources: g.sources
-  }));
-
-  groups.sort((a,b)=>b.support-a.support || b.points-a.points);
-  const used=new Array(groups.length).fill(false), out=[];
-  for(let i=0;i<groups.length;i++){
-    if(used[i]) continue;
-    const cluster=[groups[i]]; used[i]=true;
-    for(let j=i+1;j<groups.length;j++){
-      if(!used[j] && sameNameExact(groups[i].name, groups[j].name)){ cluster.push(groups[j]); used[j]=true; }
-    }
-    cluster.sort((a,b)=>b.support-a.support || b.conf-a.conf || b.points-a.points);
-    const sources=new Set(); cluster.forEach(c=>c.sources.forEach(s=>sources.add(s)));
-    const clusterPts=[...new Set(cluster.map(c=>c.points))];
-    out.push({
-      name: cluster[0].name,
-      points: cluster[0].points,
-      source: [...sources][0] + (sources.size>1?` +${sources.size-1}`:""),
-      uncertain: clusterPts.length>1,                                      // stesso nome, punti diversi
-      altPoints: clusterPts.filter(v=>v!==cluster[0].points).sort((a,b)=>b-a)
-    });
+  const byName=new Map();
+  for(const d of dets){
+    const key=normalizeKey(d.name);
+    if(!key || !Number.isFinite(d.points)) continue;
+    if(!byName.has(key)) byName.set(key,[]);
+    byName.get(key).push(d);
   }
-  return out.sort((a,b)=>b.points-a.points);
+  return Array.from(byName.values(),entries=>{
+    const points=bestPoints(entries.map(e=>e.points));
+    const sources=[...new Set(entries.map(e=>e.source))];
+    const altPoints=[...new Set(entries.map(e=>e.points))].filter(p=>p!==points).sort((a,b)=>b-a);
+    return {name:pickBest(entries), points, source:sources[0]+(sources.length>1?` +${sources.length-1}`:""), uncertain:altPoints.length>0, altPoints};
+  }).sort((a,b)=>b.points-a.points);
 }
 
 /* ══════════════════════════════════════════════════════
    FLUSSO PRINCIPALE
    ══════════════════════════════════════════════════════ */
 readBtn.addEventListener("click", async ()=>{
-  if(!files.length) return;
+  if(drawBusy || !files.length) return;
   readBtn.disabled=true;
   rawDets=[]; mergedPlayers=[]; manualPlayers=[]; players=[]; winnerIdx=-1;
   tableWrap.style.display=actions.style.display="none";
@@ -1020,6 +1053,7 @@ readBtn.addEventListener("click", async ()=>{
 
 /* Fonde le letture, applica la rosa e ricalcola l'ammissibilità */
 function rebuild(){
+  if(drawBusy) return;
   loadRoster();
   const dets = rawDets.map(d=>{
     const canon = canonicalizeName(d.name);
@@ -1039,31 +1073,63 @@ function rebuild(){
   }
   mergedPlayers = base.concat(manualPlayers);
   // tag rosa: le righe manuali sono considerate attendibili (niente ⚠)
-  mergedPlayers.forEach(p=>{ if(p.inRoster===undefined) p.inRoster = p.manual ? true : !!rosterMatch(p.name); });
+  mergedPlayers.forEach(p=>{ if(p.inRoster===undefined) p.inRoster = !!rosterMatch(p.name); });
   recomputeEligibility();
 }
 
-/* Ricalcola ammissibilità in base al range e ri-renderizza */
-function recomputeEligibility(){
-  if(!mergedPlayers.length){ players=[]; renderTable(players,-1); extractBtn.disabled=true; return; }
-  const { min, max }=getRange();
-  mergedPlayers.forEach(p=>{
-    if(p.points<min){ p.eligible=false; p.reason="pochi punti"; }
-    else if(p.points>max){ p.eligible=false; p.reason="troppi punti"; }
-    else { p.eligible=true; p.reason=""; }
-  });
-  players = mergedPlayers.filter(p=>p.eligible || p.manual).sort((a,b)=>(b.points||0)-(a.points||0));
-  winnerIdx=-1; wbanner.style.display="none";
-
-  const nOk=players.filter(p=>p.eligible).length;
-  const nEsclusi=mergedPlayers.filter(p=>!p.manual && !p.eligible).length;
-  renderTable(players, winnerIdx);
-  extractBtn.disabled = nOk===0;
-  setStatus(`✅ ${nOk} giocatori nel range · ${nEsclusi} esclusi (fuori range)`, nOk?"ok":"error");
+/* Un solo biglietto per identità verificata; i duplicati discordanti vanno risolti. */
+function evaluatePlayers(list,range,history,cycle){
+  const already=wonKeys(history,cycle), byKey=new Map();
+  for(const p of list){
+    p.key=normalizeKey(p.name); p.suggestion=rosterSuggestion(p.name); p.eligible=false; p.reason="";
+    if(!p.key) p.reason="nome mancante";
+    else if(already.has(p.key)) p.reason="già vincitore nel ciclo";
+    else if(!p.inRoster&&!p.verified) p.reason="nome da verificare";
+    else if(p.uncertain) p.reason="punti da verificare";
+    else if(!Number.isSafeInteger(p.points)||p.points<=0) p.reason="punti non validi";
+    else if(p.points<range.min) p.reason="pochi punti";
+    else if(p.points>range.max) p.reason="troppi punti";
+    if(p.key && (p.inRoster||p.verified)){
+      if(!byKey.has(p.key)) byKey.set(p.key,[]);
+      byKey.get(p.key).push(p);
+    }
+  }
+  for(const group of byKey.values()){
+    if(new Set(group.map(p=>p.points)).size>1){
+      for(const p of group) if(p.reason!=="già vincitore nel ciclo") p.reason="duplicato: punti discordanti";
+      continue;
+    }
+    let assigned=false;
+    for(const p of group){
+      if(p.reason) continue;
+      if(assigned) p.reason="duplicato: un solo biglietto";
+      else {p.eligible=true;assigned=true;}
+    }
+  }
+  return list.filter(p=>p.eligible);
+}
+function recomputeEligibility({preserveWinner=false, silent=false}={}){
+  if(drawBusy) return [];
+  const cycle=cycleFor();
+  let history;
+  try { history=readHistoryStrict(); }
+  catch(error){ extractBtn.disabled=true; $("cycleInfo").textContent="Storico non leggibile: estrazione bloccata."; setStatus("⚠ Storico non accessibile: impossibile verificare i vincitori.","error"); return []; }
+  const eligible=evaluatePlayers(mergedPlayers,getRange(),history,cycle);
+  players=mergedPlayers.slice().sort((a,b)=>(b.points||0)-(a.points||0));
+  if(!preserveWinner){winnerIdx=-1;wbanner.style.display="none";}
+  else winnerIdx=currentWinnerData && cycleFor(currentWinnerData.ts).key===cycle.key && wbanner.style.display==="block" ? players.findIndex(p=>p.key===normalizeKey(currentWinnerData.name)) : -1;
+  renderCycle(history,cycle);
+  const won=players.filter(p=>p.reason==="già vincitore nel ciclo").length;
+  const other=players.length-eligible.length-won;
+  renderTable(players,winnerIdx);
+  extractBtn.disabled=!cycle.active||!eligible.length;
+  if(!silent && players.length) setStatus(`${eligible.length} ammissibili · ${won} righe già vincitrici · ${other} escluse${cycle.active?(eligible.length?` · ${(100/eligible.length).toLocaleString("it-IT",{maximumFractionDigits:2})}% ciascuno`:""):" · estrazioni chiuse domenica e lunedì"}`, eligible.length&&cycle.active?"ok":"error");
+  return eligible;
 }
 
 /* Rimozione mirata di UNA riga (in-place → non rigenera dai detection, preserva le modifiche manuali) */
 function deletePlayer(p){
+  if(drawBusy) return;
   if(p.manual){ const i=manualPlayers.indexOf(p); if(i>=0) manualPlayers.splice(i,1); }
   const j=mergedPlayers.indexOf(p); if(j>=0) mergedPlayers.splice(j,1);
   recomputeEligibility();
@@ -1073,17 +1139,18 @@ function renderTable(list, highlightIdx=-1){
   tableBody.innerHTML="";
   list.forEach((p,i)=>{
     const tr=document.createElement("tr");
-    tr.style.animationDelay=(i*30)+"ms";
+    // Le righe sono subito visibili: l'animazione del sorteggio usa solo highlightRow.
+    tr.style.animation="none";
     if(!p.eligible) tr.classList.add("excluded");
     if(i===highlightIdx) tr.classList.add("winner");
 
     const okTd=document.createElement("td");
-    okTd.className="td-ok"; okTd.textContent=p.eligible?"✅":"—";
+    okTd.className="td-ok"; okTd.textContent=p.eligible?"✅":p.reason==="già vincitore nel ciclo"?"🏆":"—";
     okTd.title=p.eligible?"Partecipa":"Escluso: "+p.reason;
 
     const nTd=document.createElement("td"); nTd.className="td-name";
     const cell=document.createElement("div"); cell.className="name-cell";
-    if(!p.manual && roster.length && !p.inRoster){
+    if(!p.inRoster && !p.verified){
       const b=document.createElement("span"); b.className="badge-warn"; b.textContent="⚠";
       b.title="Nome non presente nella rosa — verifica o rimuovi prima di estrarre";
       cell.appendChild(b);
@@ -1095,26 +1162,28 @@ function renderTable(list, highlightIdx=-1){
     if(p.manual) inp.placeholder="nome giocatore";
     inp.setAttribute("spellcheck","false");
     inp.addEventListener("change",()=>{
+      if(drawBusy) return;
       const val=inp.value.trim();
       if(!val && !p.manual){ inp.value=p.name; return; }
-      const officialName=rosterMatch(val);
-      p.name=officialName||val;
-      p.inRoster=p.manual||!!officialName;
-      inp.value=p.name;
-      const warning=cell.querySelector(".badge-warn");
-      if(roster.length && !p.manual && !p.inRoster && !warning){
-        const badge=document.createElement("span"); badge.className="badge-warn"; badge.textContent="⚠";
-        badge.title="Nome non presente nella rosa — verifica o rimuovi prima di estrarre";
-        cell.insertBefore(badge,inp);
-      } else if(p.inRoster && warning){
-        warning.remove();
-      }
-      if(i===winnerIdx){
-        syncWinnerName(p.name);
-      }
+      const official=rosterMatch(val);
+      p.name=official||val; p.inRoster=!!official; p.verified=!!official||p.manual;
+      recomputeEligibility();
     });
     cell.appendChild(inp);
     nTd.appendChild(cell);
+    if(!p.inRoster&&!p.verified&&normalizeKey(p.name)){
+      const btn=document.createElement("button"); btn.type="button"; btn.className="verify-btn";
+      btn.textContent=p.suggestion?`Usa ${p.suggestion}`:"Conferma nome";
+      btn.addEventListener("click",()=>{
+        if(drawBusy) return;
+        if(p.suggestion){p.name=p.suggestion;p.inRoster=true;}
+        p.verified=true; recomputeEligibility();
+      }); nTd.appendChild(btn);
+      if(p.suggestion){
+        const keep=document.createElement("button");keep.type="button";keep.className="verify-btn";keep.textContent="Mantieni nome letto";
+        keep.onclick=()=>{if(!drawBusy){p.verified=true;recomputeEligibility();}};nTd.appendChild(keep);
+      }
+    }
 
     const pTd=document.createElement("td"); pTd.className="td-pts";
     const pin=document.createElement("input");
@@ -1122,6 +1191,7 @@ function renderTable(list, highlightIdx=-1){
     pin.placeholder="punti";
     pin.value = p.points ? fmt(p.points) : "";
     pin.addEventListener("change",()=>{
+      if(drawBusy) return;
       p.points=parseIntSafe(pin.value)||0;
       p.uncertain=false; p.altPoints=[];      // l'utente ha verificato/corretto → niente più flag
       recomputeEligibility();
@@ -1132,6 +1202,9 @@ function renderTable(list, highlightIdx=-1){
       alt.textContent="~ letto anche "+p.altPoints.map(fmt).join(" / ");
       alt.title="Le letture non concordano sul punteggio — verifica prima di estrarre";
       pTd.appendChild(alt);
+      const confirmPoints=document.createElement("button");confirmPoints.type="button";confirmPoints.className="verify-btn";confirmPoints.textContent="Conferma punti";
+      confirmPoints.onclick=()=>{if(!drawBusy){p.uncertain=false;p.altPoints=[];recomputeEligibility();}};
+      pTd.appendChild(confirmPoints);
     }
     if(!p.eligible && p.reason){
       const rs=document.createElement("span"); rs.className="pts-reason";
@@ -1158,61 +1231,14 @@ function showWinner(name, pts, pool, ts, restored){
   currentWinnerData={name, pts, pool, ts};
   wname.value=name;
   wpts.textContent=fmt(pts)+" pt";
-  const dd=new Date(ts).toLocaleString("it-IT",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
+  const dd=new Date(ts).toLocaleString("it-IT",{timeZone:DRAW_TIMEZONE,day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
   wmeta.textContent=(restored?"Estrazione precedente · ":"")+"Sorteggio uniforme tra "+pool+" ammissibili · "+dd;
   wbanner.style.display="block";
   if(!restored) wbanner.scrollIntoView({behavior:"smooth",block:"nearest"});
 }
 
-function syncWinnerName(name){
-  if(!currentWinnerData) return;
-  currentWinnerData.name=name;
-  wname.value=name;
-  // Mantieni coerenti anche la riga in tabella e la voce dello storico.
-  if(winnerIdx>=0 && players[winnerIdx]){
-    const p=players[winnerIdx];
-    p.name=name;
-    const row=tableBody.children[winnerIdx];
-    const input=row?.querySelector(".name-input");
-    if(input) input.value=name;
-  }
-  try{
-    const hist=loadWinnerHistory();
-    const entry=hist.find(h=>h.ts===currentWinnerData.ts);
-    if(entry){
-      entry.name=name;
-      localStorage.setItem(WINNER_HISTORY_KEY,JSON.stringify(hist));
-      renderHistory();
-    }
-  }catch(_){}
-}
+// Il vincitore registrato non si può rinominare dopo il sorteggio: correggere prima l'OCR.
 
-wname.addEventListener("change",()=>{
-  const typed=wname.value.trim();
-  if(!typed){ wname.value=currentWinnerData?.name||""; return; }
-  const officialName=rosterMatch(typed);
-  const name=officialName||typed;
-  if(winnerIdx>=0 && players[winnerIdx]){
-    const p=players[winnerIdx];
-    const row=tableBody.children[winnerIdx];
-    const cell=row?.querySelector(".name-cell");
-    p.name=name;
-    p.inRoster=p.manual||!!officialName;
-    if(cell){
-      const warning=cell.querySelector(".badge-warn");
-      if(roster.length && !p.manual && !p.inRoster && !warning){
-        const badge=document.createElement("span"); badge.className="badge-warn"; badge.textContent="⚠";
-        badge.title="Nome non presente nella rosa — verifica o rimuovi prima di estrarre";
-        cell.insertBefore(badge,cell.querySelector(".name-input"));
-      } else if(p.inRoster && warning){
-        warning.remove();
-      }
-      const rowInput=cell.querySelector(".name-input");
-      if(rowInput) rowInput.value=name;
-    }
-  }
-  syncWinnerName(name);
-});
 
 /* ══════════════════════════════════════════════════════
    IMMAGINE DEL VINCITORE — disegnata a mano su <canvas>, non "fotografata"
@@ -1295,7 +1321,7 @@ async function downloadWinnerImage(){
   const ptsSize=fitFontSize(mc,ptsText,textMaxWidth,42*SCALE,22*SCALE,"700");
   const ptsFont=`700 ${ptsSize}px "Share Tech Mono", monospace`;
 
-  const dd=new Date(ts).toLocaleString("it-IT",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
+  const dd=new Date(ts).toLocaleString("it-IT",{timeZone:DRAW_TIMEZONE,day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
   const metaText=`Sorteggio uniforme tra ${pool} ammissibili · ${dd}`;
   const metaSize=fitFontSize(mc,metaText,textMaxWidth,20*SCALE,11*SCALE,"500");
   const metaFont=`500 ${metaSize}px "Rajdhani", sans-serif`;
@@ -1379,116 +1405,117 @@ async function downloadWinnerImage(){
 }
 saveImgBtn.addEventListener("click", downloadWinnerImage);
 
-/* ══════════════════════════════════════════════════════
-   STORICO VINCITORI — puro registro, non influenza in alcun modo
-   l'ammissibilità o il sorteggio (che resta uniforme tra tutti gli
-   ammissibili di OGNI estrazione, senza escludere chi ha già vinto).
-   ══════════════════════════════════════════════════════ */
-const WINNER_HISTORY_KEY = "legx-winner-history";
-const WINNER_DISMISSED_KEY = "legx-winner-dismissed-ts";
-const WINNER_HISTORY_MAX = 100;   // tetto di sicurezza, non deve crescere all'infinito
-
+/* STORICO: fonte delle esclusioni settimanali, registro dei partecipanti e statistiche. */
 function loadWinnerHistory(){
-  try{ return JSON.parse(localStorage.getItem(WINNER_HISTORY_KEY) || "[]"); }
-  catch(_){ return []; }
+  try{return readHistoryStrict();}catch(error){console.error(error);return [];}
 }
-function saveWinner(name, pts, pool, ts){
-  try{
-    const hist = loadWinnerHistory();
-    hist.push({name, pts, pool, ts});
-    while(hist.length > WINNER_HISTORY_MAX) hist.shift();
-    localStorage.setItem(WINNER_HISTORY_KEY, JSON.stringify(hist));
-  }catch(_){}
-  renderHistory();
+function persistHistory(history){
+  const json=JSON.stringify(history);
+  localStorage.setItem(WINNER_HISTORY_KEY,json);
+  if(localStorage.getItem(WINNER_HISTORY_KEY)!==json) throw new Error("Salvataggio storico non verificato");
+}
+function saveWinner(name,pts,pool,ts){
+  const hist=readHistoryStrict();hist.push({name,pts,pool,ts});persistHistory(hist);renderHistory();
+}
+function renderStats(hist){
+  const grouped=new Map(); let tracked=0, legacy=0;
+  function get(name,key){if(!grouped.has(key))grouped.set(key,{name,plays:0,wins:0,expected:0});return grouped.get(key);}
+  for(const entry of hist){
+    if(!Array.isArray(entry.participants)||!entry.participants.length){legacy++;continue;}
+    tracked++;
+    for(const p of entry.participants){const row=get(p.name,p.key);row.plays++;row.expected+=1/entry.participants.length;}
+    const w=get(entry.name,winnerKey(entry));w.wins++;
+  }
+  const rows=[...grouped.values()].sort((a,b)=>b.wins-a.wins||b.plays-a.plays||a.name.localeCompare(b.name));
+  $("statsList").innerHTML=`<p class="stats-note">${tracked} estrazioni con partecipanti registrati · ${legacy} precedenti senza lista (non incluse nelle statistiche). Vittorie attese = somma di 1/N per ciascuna partecipazione.</p>`+(rows.length?`<div class="stats-table"><table><thead><tr><th>Giocatore</th><th>Presenze</th><th>Vittorie</th><th>%</th><th>Attese</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.plays}</td><td>${r.wins}</td><td>${r.plays?(100*r.wins/r.plays).toFixed(1):"—"}%</td><td>${r.expected.toFixed(2)}</td></tr>`).join("")}</tbody></table></div>`:`<p class="stats-note">Le statistiche iniziano dalla prossima estrazione.</p>`);
 }
 function renderHistory(){
-  const hist = loadWinnerHistory().slice().reverse();   // più recenti in cima
-  if(!hist.length){
-    historyList.innerHTML = `<div class="history-empty">Nessuna estrazione ancora registrata.</div>`;
-    return;
-  }
-  historyList.innerHTML = hist.map(h=>{
-    const dd = new Date(h.ts).toLocaleString("it-IT",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
-    return `<div class="history-row">
-      <span class="history-name">🏆 ${esc(h.name)}</span>
-      <span class="history-pts">${fmt(h.pts)} pt</span>
-      <span class="history-date">${dd}</span>
-    </div>`;
-  }).join("");
+  let hist;
+  try{hist=readHistoryStrict();}catch(error){historyList.textContent="Storico non accessibile: non è possibile estrarre.";return;}
+  renderStats(hist);
+  const sorted=hist.slice().reverse();
+  historyList.innerHTML=sorted.length?sorted.map(h=>{
+    const dd=new Date(h.ts).toLocaleString("it-IT",{timeZone:DRAW_TIMEZONE,day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
+    return `<div class="history-row"><span class="history-name">🏆 ${esc(h.name)}</span><span class="history-pts">${fmt(h.pts)} pt</span><span class="history-date">${dd}</span></div>`;
+  }).join(""):`<div class="history-empty">Nessuna estrazione ancora registrata.</div>`;
 }
-historyBtn.addEventListener("click", ()=>{
-  const showing = historyPanel.style.display === "block";
-  historyPanel.style.display = showing ? "none" : "block";
-  if(!showing){ renderHistory(); historyPanel.scrollIntoView({behavior:"smooth", block:"nearest"}); }
+historyBtn.addEventListener("click",()=>{
+  const showing=historyPanel.style.display==="block"; historyPanel.style.display=showing?"none":"block";
+  if(!showing){renderHistory();historyPanel.scrollIntoView({behavior:"smooth",block:"nearest"});}
 });
-historyClearBtn.addEventListener("click", ()=>{
-  if(!confirm("Cancellare tutto lo storico delle estrazioni passate? L'azione non è reversibile.")) return;
-  try{ localStorage.removeItem(WINNER_HISTORY_KEY); localStorage.removeItem(WINNER_DISMISSED_KEY); }catch(_){}
-  renderHistory();
+$("cycleHistoryBtn").addEventListener("click",()=>historyBtn.click());
+historyClearBtn.addEventListener("click",async()=>{
+  if(drawBusy||!confirm("Cancellare lo storico dei cicli precedenti? I vincitori del ciclo corrente resteranno registrati ed esclusi fino a martedì.")) return;
+  try{await withDrawLock(()=>{persistHistory(entriesForCycle(readHistoryStrict(),cycleFor()));});renderHistory();recomputeEligibility({preserveWinner:true});}
+  catch(error){setStatus("Impossibile aggiornare lo storico.","error");}
 });
-
-let drawTimer=null;
-/* sposta solo la classe .winner sulle righe già presenti — niente ricostruzione della tabella
-   (evita il "lampeggio a righe vuote" su mobile, causato dal riavvio dell'animazione d'ingresso) */
+let frozenControls=[];
+function freezeDraw(){
+  frozenControls=[...document.querySelectorAll("input,textarea,button")].map(el=>[el,el.disabled]);
+  for(const [el] of frozenControls) el.disabled=true;
+  drawBusy=true;
+}
+function releaseDraw(){
+  for(const [el,disabled] of frozenControls)el.disabled=disabled;
+  frozenControls=[];drawBusy=false;
+}
 function highlightRow(idx){
   const trs=tableBody.children;
-  for(let i=0;i<trs.length;i++) trs[i].classList.toggle("winner", i===idx);
+  for(let i=0;i<trs.length;i++)trs[i].classList.toggle("winner",i===idx);
 }
-
-extractBtn.addEventListener("click",()=>{
-  if(drawTimer) return;                                       // estrazione già in corso → ignora click ripetuti
-  const eligibleIdx=players.map((p,i)=>p.eligible?i:-1).filter(i=>i>=0);
-  if(!eligibleIdx.length) return;
-  extractBtn.disabled=true;
+extractBtn.addEventListener("click",async()=>{
+  if(drawBusy) return;
+  // Prima del blocco conferma eventuale campo in modifica.
+  document.activeElement?.blur();
+  freezeDraw();
+  let result;
+  try{
+    result=await withDrawLock(()=>{
+      const ts=Date.now(), cycle=cycleFor(ts);
+      if(!cycle.active) throw new Error("Le estrazioni sono aperte solo da martedì a sabato.");
+      const hist=readHistoryStrict();
+      const eligible=evaluatePlayers(players,getRange(),hist,cycle);
+      const tickets=eligible.map(p=>({key:p.key,name:p.name,points:p.points,index:players.indexOf(p)}));
+      if(!tickets.length) throw new Error("Nessun giocatore ammissibile: verifica nomi, punti e vincitori.");
+      const w=tickets[randInt(tickets.length)];
+      const entry={key:w.key,name:w.name,pts:w.points,pool:tickets.length,ts,cycle:cycle.key,participants:tickets.map(({key,name,points})=>({key,name,points}))};
+      hist.push(entry);persistHistory(hist); // Registra PRIMA dell'animazione: refresh non annulla la vittoria.
+      return {entry,tickets,index:w.index};
+    });
+  }catch(error){releaseDraw();recomputeEligibility({preserveWinner:true});setStatus("⚠ "+esc(error.message||"Estrazione non riuscita"),"error");return;}
+  const {entry,tickets,index}=result;
   let ticks=0;
-  drawTimer=setInterval(()=>{
-    highlightRow(eligibleIdx[randInt(eligibleIdx.length)]);   // solo evidenzia
-    if(++ticks>=20){
-      clearInterval(drawTimer); drawTimer=null;
-      winnerIdx=eligibleIdx[randInt(eligibleIdx.length)];
-      const w=players[winnerIdx];
-      if(!w){ extractBtn.disabled=false; return; }            // tabella svuotata nel frattempo (es. reset)
-      highlightRow(winnerIdx);
-      const ts=Date.now();
-      showWinner(w.name, w.points, eligibleIdx.length, ts, false);
-      saveWinner(w.name, w.points, eligibleIdx.length, ts);
-      extractBtn.disabled=false;
-    }
-  },80);
+  const animation=setInterval(()=>{
+    highlightRow(tickets[randInt(tickets.length)].index);
+    if(++ticks<20) return;
+    clearInterval(animation);drawTimer=null;
+    releaseDraw();
+    winnerIdx=index;
+    showWinner(entry.name,entry.pts,entry.pool,entry.ts,false);
+    recomputeEligibility({preserveWinner:true});renderHistory();
+  },80);drawTimer=animation;
 });
-
-addBtn.addEventListener("click", ()=>{
-  manualPlayers.push({ name:"", points:0, source:"manuale", manual:true, inRoster:true });
-  rebuild();
-  const rows=tableBody.querySelectorAll("tr");
-  rows[rows.length-1]?.querySelector(".name-input")?.focus();
+addBtn.addEventListener("click",()=>{
+  if(drawBusy) return;
+  const p={name:"",points:0,source:"manuale",manual:true,inRoster:false,verified:false};
+  manualPlayers.push(p);mergedPlayers.push(p);recomputeEligibility();
+  tableBody.children[players.indexOf(p)]?.querySelector(".name-input")?.focus();
 });
-
-resetBtn.addEventListener("click", async ()=>{
-  files=[]; rawDets=[]; mergedPlayers=[]; manualPlayers=[]; players=[]; winnerIdx=-1;
+resetBtn.addEventListener("click",async()=>{
+  if(drawBusy) return;
+  files=[];rawDets=[];mergedPlayers=[];manualPlayers=[];players=[];winnerIdx=-1;currentWinnerData=null;
   fileListEl.style.display=tableWrap.style.display=actions.style.display="none";
-  wbanner.style.display="none"; readBtn.disabled=true; setStatus("","");
-  historyPanel.style.display="none";                    // Reset pulisce la sessione corrente, non lo storico
-  await terminateWorker();
+  wbanner.style.display="none";readBtn.disabled=true;setStatus("","");historyPanel.style.display="none";
+  recomputeEligibility({silent:true});await terminateWorker();
 });
-
-wclose.addEventListener("click", ()=>{
+wclose.addEventListener("click",()=>{
   wbanner.style.display="none";
-  try{                                                   // "chiudi" = non ripresentarlo al prossimo refresh,
-    const hist = loadWinnerHistory();                     // ma la voce resta nello storico permanente
-    const last = hist[hist.length-1];
-    if(last) localStorage.setItem(WINNER_DISMISSED_KEY, String(last.ts));
-  }catch(_){}
+  try{if(currentWinnerData)localStorage.setItem(WINNER_DISMISSED_KEY,String(currentWinnerData.ts));}catch(_){}
 });
-
 copyBtn.addEventListener("click",()=>{
   if(!players.length) return;
-  const csv="Nome,Punti,Ammissibile\n"+players.map(p=>
-    `${p.name},${p.points},${p.eligible?"si":"no"}`).join("\n");
-  navigator.clipboard.writeText(csv).then(()=>{
-    copyBtn.textContent="✅ Copiato!";
-    setTimeout(()=>{ copyBtn.textContent="📋 Copia CSV"; },2000);
-  });
+  const csv="Nome,Punti,Ammissibile\n"+players.map(p=>`"${String(p.name).replace(/"/g,'""')}",${p.points},${p.eligible?"si":"no"}`).join("\n");
+  navigator.clipboard.writeText(csv).then(()=>{copyBtn.textContent="✅ Copiato!";setTimeout(()=>{copyBtn.textContent="📋 Copia CSV";},2000);}).catch(()=>setStatus("Impossibile copiare il CSV.","error"));
 });
 
 /* migrazione una tantum dal vecchio formato a singolo slot (v4.1 e precedenti) allo storico */
@@ -1498,7 +1525,7 @@ try{
     const parsed = JSON.parse(old);
     if(parsed && parsed.name) saveWinner(parsed.name, parsed.pts, parsed.pool, parsed.ts);
   }
-  localStorage.removeItem("legx-last-winner");
+  if(loadWinnerHistory().length) localStorage.removeItem("legx-last-winner");
 }catch(_){}
 
 /* ripristina l'ultimo vincitore dopo un refresh accidentale — solo se non è già stato
@@ -1510,6 +1537,18 @@ try{
   if(last && String(last.ts) !== dismissedTs) showWinner(last.name, last.pts, last.pool, last.ts, true);
 }catch(_){}
 
+// Aggiorna il ciclo anche se la pagina resta aperta fino a martedì o arriva una vittoria da un'altra scheda.
+let lastCycleKey=cycleFor().key, lastCycleActive=cycleFor().active;
+function refreshCycle(){
+  if(drawBusy) return;
+  const c=cycleFor();lastCycleKey=c.key;lastCycleActive=c.active;
+  recomputeEligibility({preserveWinner:true,silent:!players.length});renderHistory();
+}
+window.addEventListener("storage",e=>{if(e.key===WINNER_HISTORY_KEY||e.key===null)refreshCycle();});
+window.addEventListener("focus",()=>{const c=cycleFor();if(c.key!==lastCycleKey||c.active!==lastCycleActive)refreshCycle();});
+setInterval(()=>{const c=cycleFor();if(c.key!==lastCycleKey||c.active!==lastCycleActive)refreshCycle();},30000);
+loadRoster();
+refreshCycle();
 function setStatus(html,cls){ statusDiv.innerHTML=html; statusDiv.className=cls; }
 function esc(s){ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 </script>
