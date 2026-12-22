@@ -152,6 +152,21 @@
   @keyframes rowIn { from { opacity:0; transform:translateX(-6px); } to { opacity:1; transform:none; } }
 
   footer { margin-top: 26px; font-size: .74rem; color: var(--muted); letter-spacing: 1px; }
+  /* Layout responsive: evita larghezze minime implicite dei flex item. */
+  .container, .draw, .history { width: 100%; min-width: 0; }
+  .box { min-width: 0; }
+  .tbl { justify-content: flex-start; }
+  .row { gap: 8px; }
+  .row .pct { text-align: right; overflow-wrap: anywhere; }
+  .btn-group button.estrai { max-width: 100%; white-space: normal; }
+  @media (max-width: 759px) {
+    .container { flex-direction: column; align-items: stretch; }
+    .box { flex: 0 1 auto; }
+    .reels { gap: 12px; }
+    .reel { min-width: 0; flex: 1 1 110px; }
+    .reel .val { font-size: clamp(2.8rem, 12vw, 4.4rem); }
+    header h1 { overflow-wrap: anywhere; }
+  }
 </style>
 </head>
 <body>
@@ -211,19 +226,34 @@ const $ = id => document.getElementById(id);
    { pos: etichetta, w: peso, count: quante posizioni nella banda }
    ══════════════════════════════════════════════════════ */
 const CONDUCENTE_BANDS = [
-  { pos: "1",     w: 30 },
-  { pos: "2",     w: 20 },
-  { pos: "3",     w: 10 },
-  { pos: "4",     w: 7  },
-  { pos: "5",     w: 2  },
-  { pos: "6-10",  w: 2, count: 5  },
-  { pos: "11-30", w: 1, count: 20 },
+  { pos: "1",     w: 3000 },
+  { pos: "2",     w: 2000 },
+  { pos: "3",     w: 1000 },
+  { pos: "4",     w: 800 },
+  { pos: "5",     w: 200 },
+  { pos: "6-10",  w: 200, count: 5 },
+  { pos: "11-30", w: 100, count: 20 },
 ];
 
-// VIP: posizioni 1..15 con peso 15..1 decrescente, poi 16-30 peso 1
-const VIP_BANDS = [];
-for (let i = 1; i <= 15; i++) VIP_BANDS.push({ pos: String(i), w: 16 - i });
-VIP_BANDS.push({ pos: "16-30", w: 1, count: 15 });
+// Pesi in centesimi di punto percentuale: totale 10.000 per ruolo.
+const VIP_BANDS = [
+  { pos: "1", w: 1111 },
+  { pos: "2", w: 1037 },
+  { pos: "3", w: 963 },
+  { pos: "4", w: 889 },
+  { pos: "5", w: 815 },
+  { pos: "6", w: 741 },
+  { pos: "7", w: 667 },
+  { pos: "8", w: 593 },
+  { pos: "9", w: 519 },
+  { pos: "10", w: 444 },
+  { pos: "11", w: 370 },
+  { pos: "12", w: 296 },
+  { pos: "13", w: 222 },
+  { pos: "14", w: 148 },
+  { pos: "15", w: 75 },
+  { pos: "16-30", w: 74, count: 15 },
+];
 
 /* Espande le bande nell'array di pesi per posizione (indice 0 = pos 1) */
 function expandWeights(bands) {
@@ -247,15 +277,35 @@ function renderTable(el, bands, total) {
 }
 const totConducente = wConducente.reduce((a, b) => a + b, 0);
 const totVip        = wVip.reduce((a, b) => a + b, 0);
+if (wConducente.length !== 30 || wVip.length !== 30 || totConducente !== 10000 || totVip !== 10000) {
+  throw new Error("Configurazione pesi non valida");
+}
 renderTable($("tableConducente"), CONDUCENTE_BANDS, totConducente);
 renderTable($("tableVip"), VIP_BANDS, totVip);
 
 /* Estrazione pesata: ritorna la posizione (1-based) */
+function secureRandomInt(max) {
+  if (!Number.isSafeInteger(max) || max <= 0 || max > 2 ** 32) {
+    throw new RangeError("Intervallo casuale non valido");
+  }
+  const range = 2 ** 32;
+  const limit = range - (range % max);
+  const buffer = new Uint32Array(1);
+  do {
+    crypto.getRandomValues(buffer);
+  } while (buffer[0] >= limit);
+  return buffer[0] % max;
+}
+
 function estraiNumero(pesi) {
   const totale = pesi.reduce((a, b) => a + b, 0);
-  let r = Math.random() * totale, acc = 0;
-  for (let i = 0; i < pesi.length; i++) { acc += pesi[i]; if (r < acc) return i + 1; }
-  return pesi.length;
+  const r = secureRandomInt(totale);
+  let acc = 0;
+  for (let i = 0; i < pesi.length; i++) {
+    acc += pesi[i];
+    if (r < acc) return i + 1;
+  }
+  throw new Error("Estrazione non valida");
 }
 
 /* ══════════════════════════════════════════════════════
@@ -287,8 +337,17 @@ function estrai(mode) {
 
   const doTrain = mode === "train" || mode === "both";
   const doVip   = mode === "vip"   || mode === "both";
-  const finalTrain = doTrain ? estraiNumero(wConducente) : null;
-  const finalVip   = doVip   ? estraiNumero(wVip)        : null;
+  let finalTrain = null, finalVip = null;
+  try {
+    if (doTrain) finalTrain = estraiNumero(wConducente);
+    if (doVip) finalVip = estraiNumero(wVip);
+  } catch (error) {
+    console.error(error);
+    explain.textContent = "Estrazione non riuscita. Riprova.";
+    allBtns.forEach(b => b.disabled = false);
+    if (currentResult.ts) btnSaveImg.style.display = "";
+    return;
+  }
 
   // fase "rullo": solo i reel coinvolti girano, poi si fermano
   let ticks = 0;
