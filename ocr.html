@@ -924,7 +924,10 @@ function rosterMatch(name){
   const k=normalizeKey(name);
   if(!k) return null;
   const exact=roster.filter(r=>r.key===k);
-  return exact.length===1 ? exact[0].orig : null;
+  if(exact.length) return exact.length===1 ? exact[0].orig : null;
+  // L'OCR scarta i numeri staccati ("Shana Paul 13" → "Shana Paul"): accetta solo se il candidato è uno solo.
+  const noNum=roster.filter(r=>/\s\d+$/.test(r.orig) && normalizeKey(r.orig.replace(/(\s+\d+)+$/,""))===k);
+  return noNum.length===1 ? noNum[0].orig : null;
 }
 // Correzioni non esatte: mai applicate senza conferma della persona che estrae.
 function rosterSuggestion(name){
