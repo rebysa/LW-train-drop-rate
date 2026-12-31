@@ -1,0 +1,1 @@
+<resources><string name="app_name">legX</string><string name="bot_description">Scorre la classifica durante una scansione avviata da te. Attende la lettura OCR di ogni schermata e si ferma se la schermata non cambia. Non garantisce una scansione completa: verifica i nomi prima di aggiornare la rosa.</string></resources>

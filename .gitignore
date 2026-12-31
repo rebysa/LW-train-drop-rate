@@ -1,0 +1,7 @@
+.DS_Store
+node_modules/
+*.apk
+*.zip
+recovered-legx/android-recovery/
+recovered-legx/android/app/src/androidTest/assets/
+recovered-legx/android/ocr-fixture-results.json

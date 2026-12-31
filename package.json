@@ -1,0 +1,11 @@
+{
+  "name": "legx-scanner-checks",
+  "version": "0.4.0",
+  "private": true,
+  "scripts": {
+    "test": "node tests/player-identity.cjs && node tests/roster-sync-browser.cjs && node tests/native-layout-browser.cjs && node tests/draw-eligibility-browser.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}

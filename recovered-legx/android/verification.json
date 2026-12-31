@@ -1,0 +1,29 @@
+{
+  "version": "0.4.0",
+  "apk_sha256": "32d8e588ddd126af6b920df1df7851faaf1c578195be9f46be277c37014240ca",
+  "original_signing_certificate_matches": true,
+  "packaged_html_matches_reviewed_file": true,
+  "unit_tests_passed": 14,
+  "lint_errors": 0,
+  "browser_draw_eligibility_passed": true,
+  "checks": [
+    "range boundaries inclusive",
+    "outside-roster names included",
+    "own name included",
+    "prior winners included",
+    "one entry per normalized name",
+    "repeated draws do not remove participants",
+    "range change cancels pending draw",
+    "single-character names and low valid scores accepted"
+  ],
+  "real_game_scan_verified": false,
+  "native_task_tabs_checked": true,
+  "native_layout_browser_passed": true,
+  "original_launcher_images_restored_byte_for_byte": true,
+  "original_app_label_restored": true,
+  "user_screenshot_ocr_test_passed": true,
+  "user_screenshot_unique_names": 14,
+  "ocr_row_consensus_test_passed": true,
+  "ocr_review_persistence_test_passed": true,
+  "review_images_ui_test_passed": true
+}

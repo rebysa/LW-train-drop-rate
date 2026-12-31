@@ -1,0 +1,1718 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Last War — Estrazione [legX]</title>
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%230b1424'/%3E%3Ctext x='50' y='70' font-size='60' text-anchor='middle' fill='%23f5c842'%3E%E2%9A%94%3C/text%3E%3C/svg%3E"/>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%230b1424'/%3E%3Ctext x='50' y='70' font-size='60' text-anchor='middle' fill='%23f5c842'%3E%E2%9A%94%3C/text%3E%3C/svg%3E"/>
+  <meta name="theme-color" content="#0b1424"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="legX"/>
+
+
+  <script async src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" media="print" onload="this.media='all'"/>
+  <style>
+    .native-roster-title, .native-roster-help { display:none; }
+    body.native-scanner .native-roster-title { display:inline; }
+    body.native-scanner .native-roster-help { display:block; }
+    body.native-scanner .desktop-roster-title, body.native-scanner #rosterHint { display:none; }
+    /* Android: the selected task determines which controls are shown. */
+    body.native-scanner { padding: 8px 16px 36px; background-image:none; }
+    body.native-scanner > header, body.native-scanner > footer,
+    body.native-scanner #dropZone, body.native-scanner #readBtn,
+    body.native-scanner #selfNameBox, body.native-scanner #mergeOptionsBox,
+    body.native-scanner #rosterScanPreview { display:none !important; }
+    body.native-scanner[data-mode="roster"] #pointsRangeBox,
+    body.native-scanner[data-mode="roster"] #nativeImportNotice,
+    body.native-scanner[data-mode="roster"] #tableWrap,
+    body.native-scanner[data-mode="roster"] #actions,
+    body.native-scanner[data-mode="roster"] #winner-banner,
+    body.native-scanner[data-mode="roster"] #historyPanel,
+    body.native-scanner[data-mode="roster"] #file-list { display:none !important; }
+    body.native-scanner[data-mode="draw"] #rosterBox,
+    body.native-scanner[data-mode="draw"] #rosterCoverage { display:none !important; }
+    body.native-scanner .range-title { text-align:left;letter-spacing:.5px;text-transform:none;font-size:1rem; }
+    body.native-scanner .range-box { border-radius:16px; }
+    body.native-scanner .pick-btn { border-width:1px;border-radius:12px;letter-spacing:0;min-height:44px; }
+    body.native-scanner #rosterScanSave { color:#09101c;background:var(--accent);margin-top:10px; }
+    body.native-scanner #rosterScanChanges { line-height:1.6;margin-top:12px; }
+    body.native-scanner #rosterScanMessage { margin-top:10px;color:var(--silver); }
+
+    :root {
+      --gold:   #f5c842;
+      --silver: #a8b8d0;
+      --bronze: #c97c3a;
+      --bg:     #090e1a;
+      --panel:  #0d1628;
+      --border: #1e3050;
+      --accent: #38bdf8;
+      --green:  #4ade80;
+      --red:    #f87171;
+      --muted:  #4a6080;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg); color: #e2eaf5;
+      font-family: 'Rajdhani', sans-serif;
+      min-height: 100vh; padding: 28px 16px 60px;
+      background-image:
+        radial-gradient(ellipse 60% 40% at 50% 0%, rgba(56,189,248,0.08) 0%, transparent 70%),
+        repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(30,48,80,0.3) 40px),
+        repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(30,48,80,0.15) 40px);
+    }
+
+    header { text-align: center; margin-bottom: 20px; }
+    header h1 {
+      font-size: 1.7rem; font-weight: 700; letter-spacing: 3px;
+      text-transform: uppercase; color: var(--accent);
+      text-shadow: 0 0 24px rgba(56,189,248,0.55);
+    }
+    header p { color: var(--silver); font-size: .82rem; letter-spacing: 2px; margin-top: 4px; }
+    header .credit { color: var(--muted); font-size: .72rem; letter-spacing: 1px; margin-top: 2px; }
+
+    .wrap-narrow { max-width: 500px; margin: 0 auto; }
+
+    #imageInput { display: none; }
+    .drop-zone {
+      border: 2px dashed var(--border); border-radius: 14px;
+      background: var(--panel); padding: 24px 20px; text-align: center;
+      transition: border-color .2s, background .2s; margin-bottom: 16px;
+    }
+    .drop-zone.over { border-color: var(--accent); background: rgba(56,189,248,0.06); }
+    .drop-zone .icon { font-size: 2rem; display: block; margin-bottom: 6px; }
+    .drop-zone p { color: var(--silver); font-size: .92rem; margin-bottom: 12px; }
+    .pick-btn {
+      display: inline-block; padding: 9px 24px; border-radius: 8px;
+      border: 2px solid var(--accent); color: var(--accent); background: transparent;
+      font-family: 'Rajdhani', sans-serif; font-size: 1rem; font-weight: 700;
+      letter-spacing: 1px; cursor: pointer; -webkit-tap-highlight-color: transparent;
+      transition: background .2s, color .2s;
+    }
+    .pick-btn:active { background: var(--accent); color: #0a1628; }
+
+    /* ── Range punti ── */
+    .range-box {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px 16px; margin-bottom: 16px;
+    }
+    .range-title {
+      font-size: .78rem; letter-spacing: 2px; text-transform: uppercase;
+      color: var(--accent); margin-bottom: 10px; text-align: center;
+    }
+    .range-row { display: flex; gap: 12px; }
+    .range-field { flex: 1; }
+    .range-field label {
+      display: block; font-size: .72rem; letter-spacing: 1px;
+      color: var(--silver); margin-bottom: 4px; text-transform: uppercase;
+    }
+    .range-field input {
+      width: 100%; padding: 9px 10px; border-radius: 8px;
+      border: 1px solid var(--border); background: #0a1424; color: #e2eaf5;
+      font-family: 'Share Tech Mono', monospace; font-size: 1rem; text-align: right;
+      outline: none; transition: border-color .15s;
+    }
+    .range-field input:focus { border-color: var(--accent); }
+    .excl {
+      width: 100%; padding: 9px 10px; border-radius: 8px;
+      border: 1px solid var(--border); background: #0a1424; color: #e2eaf5;
+      font-family: 'Rajdhani', sans-serif; font-size: 1rem;
+      outline: none; transition: border-color .15s;
+    }
+    .excl:focus { border-color: var(--accent); }
+    textarea.excl { resize: vertical; min-height: 90px; line-height: 1.4; }
+    textarea.excl[readonly] { opacity: .6; cursor: not-allowed; resize: none; }
+    .range-hint { font-size: .72rem; color: var(--muted); margin-top: 8px; text-align: center; letter-spacing: .5px; }
+
+    /* Protezione rosa: gate a password (deterrente, non sicurezza vera — è un file statico) */
+    .roster-title-row { display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .lock-toggle {
+      background: transparent; border: 1px solid var(--border); color: var(--silver);
+      font-size: .8rem; padding: 2px 8px; border-radius: 6px; cursor: pointer;
+      line-height: 1.6; transition: border-color .2s, color .2s;
+    }
+    .lock-toggle:hover { border-color: var(--accent); color: var(--accent); }
+    .lock-toggle.unlocked { border-color: var(--green); color: var(--green); }
+    .unlock-panel { display: none; gap: 8px; margin-bottom: 10px; }
+    .unlock-panel input { flex: 1; }
+    .pwd-error { display: none; color: var(--red); font-size: .72rem; letter-spacing: .5px; text-align: center; margin-bottom: 8px; }
+
+    #file-list {
+      display: none; background: var(--panel); border: 1px solid var(--border);
+      border-radius: 10px; overflow: hidden; margin-bottom: 14px;
+    }
+    .file-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 14px; border-bottom: 1px solid var(--border); font-size: .9rem;
+    }
+    .file-item:last-child { border-bottom: none; }
+    .fi-name { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .fi-status { font-size: .8rem; letter-spacing: 1px; min-width: 110px; text-align: right; }
+    .fi-pending  { color: var(--silver); }
+    .fi-scanning { color: var(--accent); }
+    .fi-done     { color: var(--green); }
+    .fi-error    { color: var(--red); }
+
+    #prog-wrap {
+      display: none; background: #111e35; border-radius: 8px;
+      overflow: hidden; height: 8px; margin-bottom: 4px;
+    }
+    #prog-bar {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #0ea5e9);
+      transition: width .2s ease; border-radius: 8px;
+    }
+    #prog-label {
+      text-align: center; font-size: .78rem; color: var(--silver);
+      letter-spacing: 1px; min-height: 18px; margin-bottom: 10px;
+    }
+
+    .btn {
+      display: block; margin: 0 auto 16px; padding: 13px 36px;
+      border: none; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), #0ea5e9);
+      color: #0a1628; font-family: 'Rajdhani', sans-serif;
+      font-size: 1.05rem; font-weight: 700; letter-spacing: 2px;
+      text-transform: uppercase; cursor: pointer;
+      box-shadow: 0 0 18px rgba(56,189,248,0.3);
+      transition: opacity .2s, transform .15s;
+    }
+    .btn:hover { opacity: .9; transform: translateY(-1px); }
+    .btn:active { transform: none; }
+    .btn:disabled { background: #1e3050; color: var(--muted); box-shadow: none; cursor: not-allowed; transform: none; }
+
+    #status {
+      text-align: center; min-height: 22px; margin-bottom: 14px;
+      font-size: .95rem; letter-spacing: 1px; color: var(--silver);
+    }
+    #status.ok    { color: var(--green); }
+    #status.error { color: var(--red); }
+
+    .spinner {
+      display: inline-block; width: 13px; height: 13px;
+      border: 2px solid rgba(56,189,248,0.3); border-top-color: var(--accent);
+      border-radius: 50%; animation: spin .7s linear infinite;
+      vertical-align: middle; margin-right: 6px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .tbl-wrap {
+      display: none; max-width: 680px; margin: 0 auto;
+      border-radius: 14px; overflow: hidden;
+      border: 1px solid var(--border); box-shadow: 0 0 40px rgba(0,0,0,0.5);
+    }
+    .edit-hint {
+      padding: 9px 12px; background: #111e35; border-top: 1px solid var(--border);
+      color: var(--silver); font-size: .78rem; text-align: center; letter-spacing: .3px;
+    }
+    .edit-hint strong { color: var(--accent); }
+    table { width: 100%; border-collapse: collapse; }
+    thead tr { background: #111e35; }
+    thead th {
+      padding: 11px 12px; font-size: .74rem; letter-spacing: 1.5px;
+      text-transform: uppercase; color: var(--accent);
+      border-bottom: 1px solid var(--border);
+    }
+    thead th.c-ok   { text-align: center; width: 44px; }
+    thead th.c-name { text-align: left; }
+    thead th.c-pts  { text-align: right; }
+    thead th.c-src  { text-align: left; color: var(--silver); width: 90px; }
+    thead th.c-del  { width: 40px; }
+
+    tbody tr {
+      background: var(--panel); border-bottom: 1px solid var(--border);
+      transition: background .15s; animation: rowIn .3s ease both;
+    }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr.excluded { opacity: .45; }
+    tbody tr.winner {
+      background: rgba(245,200,66,0.12) !important;
+      box-shadow: 0 0 18px rgba(245,200,66,0.15) inset;
+    }
+    tbody tr.winner .name-input { color: var(--gold) !important; }
+    @keyframes rowIn { from { opacity:0; transform:translateX(-8px); } to { opacity:1; transform:none; } }
+
+    td { padding: 8px 12px; vertical-align: middle; }
+    .td-ok  { text-align: center; font-size: 1.05rem; width: 44px; }
+    .td-src { font-size: .78rem; color: var(--silver); max-width: 90px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .td-pts { text-align: right; font-family: 'Share Tech Mono', monospace; color: var(--accent); white-space: nowrap; }
+    tr.excluded .td-pts { color: var(--muted); }
+    .pts-reason { display:block; font-size:.66rem; color: var(--red); letter-spacing:.5px; }
+
+    .td-del { text-align: center; width: 40px; }
+    .del-btn {
+      background: transparent; border: none; color: var(--muted);
+      font-size: .95rem; cursor: pointer; padding: 4px 6px; border-radius: 6px;
+      line-height: 1; transition: color .15s, background .15s;
+    }
+    .del-btn:hover { color: var(--red); background: rgba(248,113,113,0.12); }
+
+    .name-cell { display: flex; align-items: center; gap: 4px; }
+    .badge-warn {
+      color: var(--gold); font-size: .85rem; cursor: help; flex: none;
+    }
+
+    .name-input {
+      background: transparent; border: none;
+      border-bottom: 1px dashed transparent;
+      color: inherit; font-family: 'Rajdhani', sans-serif;
+      font-size: 1rem; font-weight: 700; width: 100%;
+      outline: none; padding: 2px 4px; border-radius: 4px;
+      transition: background .15s, border-color .15s, box-shadow .15s; cursor: text;
+    }
+    .name-input:hover { border-bottom-color: rgba(56,189,248,0.5); background: rgba(56,189,248,0.05); }
+    .name-input:focus { border-bottom-color: var(--accent); background: rgba(56,189,248,0.08); box-shadow: 0 2px 0 rgba(56,189,248,0.25); }
+
+    /* punti editabili su ogni riga — stesso look monospace/accent del testo statico di prima */
+    .pts-input {
+      background: transparent; border: none; border-bottom: 1px dashed transparent;
+      color: var(--accent); font-family: 'Share Tech Mono', monospace;
+      font-size: .95rem; width: 100%; text-align: right;
+      outline: none; padding: 2px 4px; border-radius: 4px; cursor: text;
+      transition: background .15s, border-color .15s, box-shadow .15s;
+    }
+    .pts-input:hover { border-bottom-color: rgba(56,189,248,0.5); background: rgba(56,189,248,0.05); }
+    .pts-input:focus { border-bottom-color: var(--accent); background: rgba(56,189,248,0.08); box-shadow: 0 2px 0 rgba(56,189,248,0.25); }
+    tr.excluded .pts-input { color: var(--muted); }
+    .pts-alt { display: block; font-size: .66rem; color: var(--gold); letter-spacing: .5px; margin-top: 2px; text-align: right; }
+
+    .actions {
+      display: none; max-width: 680px; margin: 12px auto 0;
+      gap: 10px; justify-content: flex-end; flex-wrap: wrap;
+    }
+    .btn-sm {
+      padding: 8px 18px; border: 1px solid var(--border); border-radius: 8px;
+      background: var(--panel); color: var(--silver);
+      font-family: 'Rajdhani', sans-serif; font-size: .88rem; font-weight: 600;
+      letter-spacing: 1px; cursor: pointer; transition: border-color .2s, color .2s;
+    }
+    .btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-sm.highlight { border-color: var(--gold); color: var(--gold); }
+    .btn-sm.highlight:hover { background: rgba(245,200,66,0.08); }
+    .btn-sm:disabled { opacity: .4; cursor: not-allowed; }
+
+    #winner-banner {
+      display: none; position: relative; max-width: 680px; margin: 14px auto 0;
+      background: rgba(245,200,66,0.1); border: 1px solid rgba(245,200,66,0.35);
+      border-radius: 12px; padding: 16px 20px; text-align: center;
+    }
+    .wclose {
+      position: absolute; top: 8px; right: 10px;
+      background: transparent; border: none; color: var(--muted);
+      font-size: .9rem; cursor: pointer; padding: 4px 8px; border-radius: 6px;
+      line-height: 1; transition: color .15s;
+    }
+    .wclose:hover { color: var(--red); }
+    .wlabel { font-size: .8rem; letter-spacing: 2px; color: var(--silver); text-transform: uppercase; }
+    .wname  {
+      display: block; width: min(100%, 560px); margin: 4px auto; padding: 3px 8px;
+      background: transparent; border: 1px dashed transparent; border-radius: 6px;
+      outline: none; text-align: center; font-family: 'Rajdhani', sans-serif;
+      font-size: 1.6rem; font-weight: 700; color: var(--gold);
+      transition: border-color .15s, background .15s;
+    }
+    .wname:hover { border-color: rgba(245,200,66,0.4); }
+    .wname:focus { border-color: var(--gold); background: rgba(245,200,66,0.06); }
+    .wpts   { font-family: 'Share Tech Mono', monospace; color: var(--accent); }
+    .wmeta  { font-size: .72rem; color: var(--muted); letter-spacing: .5px; margin-top: 6px; }
+    .save-img-btn { margin-top: 14px; }
+
+    /* Storico vincitori — puro log, non tocca in alcun modo la logica del sorteggio */
+    .history-panel {
+      display: none; max-width: 680px; margin: 14px auto 0;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px 18px;
+    }
+    .history-header {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: .8rem; letter-spacing: 1px; text-transform: uppercase;
+      color: var(--accent); margin-bottom: 10px;
+    }
+    .history-clear {
+      background: transparent; border: 1px solid var(--border); color: var(--muted);
+      font-size: .68rem; letter-spacing: .5px; text-transform: none;
+      padding: 4px 10px; border-radius: 6px; cursor: pointer; transition: border-color .2s, color .2s;
+    }
+    .history-clear:hover { border-color: var(--red); color: var(--red); }
+    #historyList { max-height: 260px; overflow-y: auto; }
+    .history-row {
+      display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+      padding: 8px 0; border-bottom: 1px solid var(--border); font-size: .88rem;
+    }
+    .history-row:last-child { border-bottom: none; }
+    .history-name { font-weight: 700; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .history-pts { font-family: 'Share Tech Mono', monospace; color: var(--accent); white-space: nowrap; }
+    .history-date { font-size: .68rem; color: var(--muted); white-space: nowrap; }
+    .history-empty { color: var(--muted); font-size: .85rem; text-align: center; padding: 12px 0; }
+
+    /* Su schermi stretti le colonne fisse (✅/✕) + il padding di ogni cella si mangiavano
+       ~180px prima di mostrare un carattere, lasciando troppo poco spazio a nome e punti
+       (causa del testo tagliato segnalato su mobile). Qui si restringe tutto ciò che è
+       "struttura" per restituire quello spazio al contenuto — nessuna colonna rimossa. */
+    @media (max-width: 480px) {
+      thead th { padding: 9px 6px; }
+      thead th.c-ok  { width: 28px; }
+      thead th.c-del { width: 26px; }
+      td { padding: 7px 5px; }
+      .td-ok  { width: 28px; font-size: .95rem; }
+      .td-del { width: 26px; }
+      .del-btn { padding: 3px 4px; font-size: .85rem; }
+      .name-input, .pts-input { font-size: .88rem; }
+      .pts-alt, .pts-reason { font-size: .62rem; }
+      .badge-warn { font-size: .78rem; }
+    }
+
+    #canvas { display: none; }
+  </style>
+
+  <style>
+    #nativeImportNotice{max-width:500px;margin:0 auto 14px;padding:12px 16px;background:#12223b;border:1px solid #38bdf8;border-radius:12px;color:#e2eaf5;font:600 15px Rajdhani,sans-serif;display:none}
+    #nativeImportNotice strong{color:#38bdf8}
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>⚔ [legX] Valhalla Gladiators</h1>
+  <p>Estrazione tra i membri dell'alleanza · OCR Last War</p>
+  <p class="credit">All rights reserved · rebysa 🌹</p>
+</header>
+
+<canvas id="canvas"></canvas>
+<input type="file" id="imageInput" accept="image/*" multiple/>
+
+<div id="nativeImportNotice" role="status"></div>
+<div class="wrap-narrow">
+  <div class="drop-zone" id="dropZone">
+    <span class="icon">📷</span>
+    <p>Trascina qui gli screenshot della classifica<br>(anche interi, non serve ritagliarli)</p>
+    <label for="imageInput" class="pick-btn">Scegli immagini</label>
+  </div>
+
+  <div class="range-box" id="pointsRangeBox">
+    <div class="range-title">🎯 Range punti per partecipare</div>
+    <div class="range-row">
+      <div class="range-field">
+        <label for="minPts">Punti minimi</label>
+        <input type="text" id="minPts" inputmode="numeric" value="7.200.000"/>
+      </div>
+      <div class="range-field">
+        <label for="maxPts">Punti massimi</label>
+        <input type="text" id="maxPts" inputmode="numeric" value="10.000.000"/>
+      </div>
+    </div>
+    <div class="range-hint">Partecipa al sorteggio solo chi ha punti nell'intervallo. Lascia vuoto un campo per togliere quel limite. Salvato nel browser.</div>
+  </div>
+
+  <div class="range-box" id="selfNameBox">
+    <div class="range-title">👤 Il tuo nome (una sola riga)</div>
+    <input type="text" id="myName" class="excl" placeholder="es. rebysa" autocomplete="off" spellcheck="false"/>
+    <div class="range-hint">Tu compari in fondo a ogni screenshot, quindi verresti letto più volte. Scrivi qui il tuo nome in-game per apparire in una riga sola.</div>
+  </div>
+
+  <div class="range-box" id="mergeOptionsBox">
+    <label style="display:flex; align-items:center; gap:9px; cursor:pointer; font-size:.9rem; color:#e2eaf5;">
+      <input type="checkbox" id="mergeToggle" checked style="width:18px; height:18px; accent-color:var(--accent);"/>
+      Unisci le letture ripetute dello stesso nome
+    </label>
+    <div class="range-hint">Lo stesso nome letto più volte appare una volta sola. Punteggi discordanti vengono segnalati; nomi diversi restano separati anche con punti uguali.</div>
+  </div>
+
+  <div class="range-box" id="rosterBox">
+    <div class="range-title roster-title-row">
+      <span class="desktop-roster-title">📋 Nomi dell'alleanza (uno per riga)</span><span class="native-roster-title">Rosa salvata</span>
+      <button type="button" id="rosterLockToggle" class="lock-toggle" title="Sblocca per modificare">🔒</button>
+    </div>
+    <div class="unlock-panel" id="unlockPanel">
+      <input type="password" id="rosterPwdInput" class="excl" placeholder="Password" autocomplete="off"/>
+      <button type="button" id="rosterUnlockConfirm" class="pick-btn">Sblocca</button>
+    </div>
+    <div class="pwd-error" id="pwdError">Password errata</div>
+    <textarea id="roster" class="excl" rows="5" placeholder="Nuclear Maximus&#10;Kilfx&#10;Tink3r Z&#10;Saxoninette&#10;..." autocomplete="off" spellcheck="false" readonly></textarea>
+    <div class="range-hint native-roster-help">Questa è la rosa attuale. Dopo la scansione, tocca Verifica nomi per controllare chi aggiungere e chi rimuovere. Sblocca il lucchetto prima di salvare.</div>
+    <div class="range-hint" id="rosterHint">La rosa segnala le corrispondenze esatte. I nomi fuori rosa restano validi e non vengono corretti automaticamente. Salvata nel browser; usa il lucchetto per modificarla.</div>
+    <button type="button" class="pick-btn" id="rosterScanPreview">🔎 Aggiorna rosa dalla scansione</button>
+    <div id="rosterScanPanel" hidden style="margin-top:12px">
+      <p class="range-hint">Controlla i nomi, uno per riga. Sono incluse tutte le righe acquisite, anche fuori range punti. Al salvataggio, i nomi assenti da questo elenco saranno rimossi dalla rosa. Una scansione incompleta può omettere membri ancora presenti.</p>
+      <textarea id="rosterScanNames" class="excl" rows="8" aria-label="Nomi acquisiti da verificare" spellcheck="false"></textarea>
+      <details id="rosterOcrReview" hidden style="margin-top:12px">
+        <summary id="rosterOcrReviewTitle" style="cursor:pointer;color:var(--accent)">Letture da verificare</summary>
+        <div id="rosterOcrReviewRows"></div>
+      </details>
+      <div id="rosterScanChanges" style="white-space:pre-wrap;overflow-wrap:anywhere" aria-live="polite"></div>
+      <p id="rosterScanMessage" role="status"></p>
+      <button type="button" class="pick-btn" id="rosterScanSave">Salva la rosa verificata</button>
+      <button type="button" class="pick-btn" id="rosterScanCancel">Annulla</button>
+    </div>
+
+  </div>
+
+  <!-- Solo informativo: non modifica partecipanti, punteggi o sorteggio. -->
+  <section id="rosterCoverage" class="range-box" style="display:none;border-color:#38bdf8" aria-live="polite">
+    <div class="range-title">🔎 Verifica completezza scansione</div>
+    <div id="rosterCoverageSummary" style="font-weight:700;color:#e2eaf5;margin:8px 0"></div>
+    <details id="rosterCoverageDetails" style="margin-top:8px">
+      <summary style="cursor:pointer;color:#38bdf8">Visualizza nomi non rilevati</summary>
+      <div id="rosterCoverageMissing" style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;margin-top:10px;color:#e2eaf5"></div>
+    </details>
+    <div class="range-hint">Il confronto usa la rosa salvata e tutte le righe acquisite, anche fuori range. Un nome non rilevato non significa necessariamente che la scansione sia errata: potrebbe non comparire nella classifica. Nessun giocatore viene aggiunto o escluso automaticamente.</div>
+  </section>
+
+  <div id="file-list"></div>
+  <div id="prog-wrap"><div id="prog-bar"></div></div>
+  <div id="prog-label"></div>
+  <button class="btn" id="readBtn" disabled>Analizza Screenshot</button>
+  <div id="status"></div>
+</div>
+
+<div class="tbl-wrap" id="tableWrap">
+  <table>
+    <thead><tr>
+      <th class="c-ok">🎲</th><th class="c-name">Giocatore [legX]</th>
+      <th class="c-pts">Punti</th><th class="c-del"></th>
+    </tr></thead>
+    <tbody id="tableBody"></tbody>
+  </table>
+  <div class="edit-hint">✏️ <strong>Nome e punti sono modificabili:</strong> tocca il nome letto dall'OCR, correggilo e poi procedi con l'estrazione.</div>
+</div>
+
+<div id="winner-banner">
+  <button class="wclose" id="wclose" title="Chiudi">✕</button>
+  <div class="wlabel">🎰 Vincitore Estratto</div>
+  <input type="text" class="wname" id="wname" aria-label="Nome del vincitore, modificabile" title="Tocca per modificare il nome del vincitore" autocomplete="off" spellcheck="false"/>
+  <div class="wpts"  id="wpts"></div>
+  <div class="wmeta" id="wmeta"></div>
+  <button class="btn-sm save-img-btn" id="saveImgBtn">📸 Salva immagine</button>
+</div>
+
+<div class="actions" id="actions">
+  <button class="btn-sm highlight" id="extractBtn">🎲 Estrai Vincitore</button>
+  <button class="btn-sm" id="addBtn">➕ Aggiungi giocatore</button>
+  <button class="btn-sm" id="copyBtn">📋 Copia CSV</button>
+  <button class="btn-sm" id="historyBtn">📜 Storico</button>
+  <button class="btn-sm" id="resetBtn">🗑 Reset</button>
+</div>
+
+<div class="history-panel" id="historyPanel">
+  <div class="history-header">
+    <span>📜 Storico estrazioni</span>
+    <button type="button" class="history-clear" id="historyClearBtn">🗑 Cancella storico</button>
+  </div>
+  <div id="historyList"></div>
+</div>
+
+<footer style="text-align:center; margin:40px auto 0; max-width:680px; color:var(--muted); font-size:.72rem; letter-spacing:1px; line-height:1.6;">
+  legX Estrazione · <strong style="color:var(--silver);">v4.9</strong> — immagine vincitore in formato foto (anteprima grande in chat) · 🌹 dedicata a rebysa · storico estrazioni 📜 · range punti salvato · rosa protetta da password 🔒 · layout mobile corretto · estrazione fluida senza doppio-click · cancella-riga · badge rosa ⚠ · punti modificabili con incertezza segnalata · RNG crittografico<br>
+  rebysa 🌹 · All rights reserved
+</footer>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const imageInput=$("imageInput"), readBtn=$("readBtn"), tableBody=$("tableBody"),
+        statusDiv=$("status"), dropZone=$("dropZone"), tableWrap=$("tableWrap"),
+        actions=$("actions"), copyBtn=$("copyBtn"), extractBtn=$("extractBtn"),
+        resetBtn=$("resetBtn"), addBtn=$("addBtn"), progWrap=$("prog-wrap"), progBar=$("prog-bar"),
+        progLabel=$("prog-label"), fileListEl=$("file-list"), canvas=$("canvas"),
+        wbanner=$("winner-banner"), wname=$("wname"), wpts=$("wpts"), wmeta=$("wmeta"), wclose=$("wclose"),
+        minPtsEl=$("minPts"), maxPtsEl=$("maxPts"), myNameEl=$("myName"), mergeToggleEl=$("mergeToggle"), rosterEl=$("roster"),
+        rosterLockToggle=$("rosterLockToggle"), unlockPanel=$("unlockPanel"), pwdInput=$("rosterPwdInput"),
+        pwdError=$("pwdError"), unlockConfirm=$("rosterUnlockConfirm"),
+        historyBtn=$("historyBtn"), historyPanel=$("historyPanel"), historyList=$("historyList"), historyClearBtn=$("historyClearBtn"),
+        saveImgBtn=$("saveImgBtn");
+  const ctx2d = canvas.getContext("2d", { willReadFrequently: true });
+
+  /* players: { name, points, source, eligible, reason, inRoster } — solo membri [legX]
+     mergedPlayers = lista completa dopo il merge; players = filtrata (escluso il tuo nome) */
+  let drawTimer=null;
+  let files=[], rawDets=[], mergedPlayers=[], manualPlayers=[], players=[], winnerIdx=-1, ocrWorker=null, currentLabel="";
+
+  /* ── RNG crittografico, uniforme (rejection sampling → nessun bias, non "truccabile") ── */
+  function randInt(n){
+    if(n<=1) return 0;
+    const uint=new Uint32Array(1);
+    const limit=Math.floor(4294967296/n)*n;   // 2^32 troncato al multiplo di n
+    let x;
+    do { crypto.getRandomValues(uint); x=uint[0]; } while(x>=limit);
+    return x % n;
+  }
+
+  /* nome da escludere: caricato/salvato nel browser */
+  try{ myNameEl.value=localStorage.getItem("legx-my-name")||""; }catch(_){}
+  myNameEl.addEventListener("blur",()=>{
+    try{ localStorage.setItem("legx-my-name", myNameEl.value.trim()); }catch(_){}
+    rebuild();
+  });
+  mergeToggleEl.addEventListener("change", ()=>rebuild());
+
+  /* rosa ufficiale dell'alleanza precaricata nel file (fornita dall'utente) */
+  const ROSTER_SEED_VERSION = "2026-08-07-v4";   // bump per forzare l'aggiornamento della rosa salvata
+  const DEFAULT_ROSTER = [
+    "Cpt Cockov","rebysa","Mattakkio","Nuclear Maximus","Diabolika","ShaniLotem","Blu BC",
+    "Superbleub","Yosai","primilk","Commander Juni17","Khaleesi Vezhof","NurTon","Lordi Gj",
+    "Marcdenhollander","DROX37","ShyGuy0884","markmis","yuki09afll","Shrek317","Razeroth92",
+    "L i l i u m","WalletWarriorPL","WittgenRock","Cchris84","xPogo","Isidur lost ring","SHANA FARM 3","Shana Paul 13",
+    "shayna49","Oneblink","earthtransit","NobAdi","Doux reve","rouffinland","xDannyC",
+    "Ektopolakatekel","Jorgos55","ToutafaitThierry","I kick your dog","Realdomadrid","Endrju2205",
+    "KomMemoJunior","Nico Diablo","Aczino mx","jacoWZL","Eltoto6","CABEW","07RAPTOR","ADGAR",
+    "Mickdu85","Bluge","Tayeoon","We wodporak","Botibo75","Dinobot888","Tutututucvg",
+    "Spede77","jiben94","Ray2597","NiklioN","Knbrg","BU 14","Nicole54321","Doctor zeuss",
+    "Amunt04","R4H4N","PaddelPatte","Greenscreen1710","Em123451","Real CinC",
+    "Nathals","guigui 60","Tozzi Fan","MaryMary1985","Loup Garu","Knud80a","Lethal Venom","EsTu",
+    "Bookworm SK","Molschie","2lou9oul","adibou44","High55","Jsoochi","Jouinn",
+    "Je s appelle groot","Li88","Kilfx","Captain Vollbreit","Carab83ITA","maneuil","seb268","Murat 33",
+    "Saxoninette","SMOKES","ISTXXX","Elkej","Lastwarer","Bellator caedivus","SAPIENS BELLATOR","o Dan o","IngriDient Secret","Fredocox","Lisandro69","Myalii"
+  ].join("\n");
+
+  /* rosa: usa quella salvata nel browser; se manca o è di una versione vecchia, riparte dal default ufficiale */
+  try{
+    const saved=localStorage.getItem("legx-roster");
+    const seed=localStorage.getItem("legx-roster-seed");
+    if(saved===null){
+      rosterEl.value = DEFAULT_ROSTER;
+      localStorage.setItem("legx-roster", DEFAULT_ROSTER);
+      localStorage.setItem("legx-roster-seed", ROSTER_SEED_VERSION);
+    } else {
+      rosterEl.value = saved;
+    }
+  }catch(_){ rosterEl.value=DEFAULT_ROSTER; }
+  rosterEl.addEventListener("blur",()=>{
+    try{ localStorage.setItem("legx-roster", rosterEl.value); }catch(_){}
+    loadRoster(); updateRosterCoverage();
+    rebuild();
+  });
+
+
+  /* Sincronizzazione esplicita: l'anteprima non modifica i partecipanti. */
+  function uniqueRosterNames(names){
+    const seen=new Set();
+    return names.map(n=>String(n).trim()).filter(n=>{
+      const key=normalizeKey(n);
+      if(!key || seen.has(key)) return false;
+      seen.add(key); return true;
+    });
+  }
+  function rosterScanDiff(current, incoming){
+    const oldKeys=new Set(current.map(normalizeKey));
+    const newKeys=new Set(incoming.map(normalizeKey));
+    return {
+      added:incoming.filter(n=>!oldKeys.has(normalizeKey(n))),
+      removed:current.filter(n=>!newKeys.has(normalizeKey(n)))
+    };
+  }
+  const scanRosterPanel=$("rosterScanPanel"), scanRosterNames=$("rosterScanNames"),
+    scanRosterMessage=$("rosterScanMessage");
+  let rosterScanSourceNames=null;
+  function showRosterScanChanges(){
+    const names=uniqueRosterNames(scanRosterNames.value.split("\n"));
+    const diff=rosterScanDiff(uniqueRosterNames(rosterEl.value.split("\n")),names);
+    $("rosterScanChanges").textContent=names.length+" nomi nella nuova rosa\n"+
+      "Aggiunti ("+diff.added.length+"): "+(diff.added.join(", ")||"nessuno")+"\n"+
+      "Rimossi ("+diff.removed.length+"): "+(diff.removed.join(", ")||"nessuno");
+    return names;
+  }
+  $("rosterScanPreview").addEventListener("click",()=>{
+    const names=uniqueRosterNames(rosterScanSourceNames || mergedPlayers.map(p=>p.name));
+    scanRosterPanel.hidden=false;
+    scanRosterNames.value=names.join("\n");
+    scanRosterMessage.textContent=names.length ?
+      "Verifica l’elenco e sblocca la rosa con il lucchetto prima di salvare." :
+      "Nessun nome acquisito: esegui prima una scansione. La rosa non è stata modificata.";
+    showRosterScanChanges();
+  });
+  scanRosterNames.addEventListener("input",showRosterScanChanges);
+  $("rosterScanCancel").addEventListener("click",()=>{scanRosterPanel.hidden=true;});
+  $("rosterScanSave").addEventListener("click",()=>{
+    if(rosterEl.readOnly){
+      scanRosterMessage.textContent="Sblocca prima la rosa usando il lucchetto e la password.";
+      return;
+    }
+    const names=showRosterScanChanges();
+    if(!names.length){
+      scanRosterMessage.textContent="Elenco vuoto: la rosa non è stata modificata.";
+      return;
+    }
+    try{
+      localStorage.setItem("legx-roster",names.join("\n"));
+      localStorage.setItem("legx-roster-seed",ROSTER_SEED_VERSION);
+    }catch(_){
+      scanRosterMessage.textContent="Salvataggio non riuscito: la memoria del browser non è disponibile. Riprova.";
+      return;
+    }
+    rosterEl.value=names.join("\n");
+    loadRoster();
+    // Aggiorna solo i badge della rosa; conserva punteggi, nomi e partecipanti.
+    mergedPlayers.forEach(p=>{p.inRoster=!!rosterMatch(p.name);});
+    renderTable(players,winnerIdx);
+    if(typeof updateRosterCoverage==="function") updateRosterCoverage();
+    scanRosterMessage.textContent="Rosa aggiornata e salvata: "+names.length+" nomi.";
+  });
+
+  /* ══════════════════════════════════════════════════════
+     PROTEZIONE ROSA — gate a password contro modifiche accidentali.
+     Hash non-crittografico (FNV-1a) apposta: crypto.subtle richiede un
+     contesto "sicuro" non garantito su file:// in tutti i browser, e qui
+     non serve sicurezza vera (file statico, leggibile da chiunque) — solo
+     scoraggiare chi non dovrebbe toccare la rosa. Sblocco valido per la
+     sessione del browser corrente (sessionStorage), poi richiede di nuovo
+     la password.
+     ══════════════════════════════════════════════════════ */
+  const ROSTER_PASSWORD_HASH = "361d89d1";
+  const ROSTER_UNLOCK_KEY = "legx-roster-unlocked";
+
+  function fnv1aHash(str){
+    let h = 0x811c9dc5;
+    for(let i=0;i<str.length;i++){
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 0x01000193);
+    }
+    return (h >>> 0).toString(16).padStart(8,"0");
+  }
+
+  function setRosterLocked(locked){
+    rosterEl.readOnly = locked;
+    rosterLockToggle.textContent = locked ? "🔒" : "🔓";
+    rosterLockToggle.title = locked ? "Sblocca per modificare" : "Blocca di nuovo";
+    rosterLockToggle.classList.toggle("unlocked", !locked);
+    unlockPanel.style.display = "none";
+    pwdError.style.display = "none";
+    pwdInput.value = "";
+  }
+
+  rosterLockToggle.addEventListener("click", ()=>{
+    if(!rosterEl.readOnly){                                  // era sbloccata → la riblocco
+      setRosterLocked(true);
+      try{ sessionStorage.removeItem(ROSTER_UNLOCK_KEY); }catch(_){}
+      return;
+    }
+    const showing = unlockPanel.style.display === "flex";
+    unlockPanel.style.display = showing ? "none" : "flex";
+    pwdError.style.display = "none";
+    if(!showing) pwdInput.focus();
+  });
+
+  function tryUnlockRoster(){
+    if(fnv1aHash(pwdInput.value) === ROSTER_PASSWORD_HASH){
+      setRosterLocked(false);
+      try{ sessionStorage.setItem(ROSTER_UNLOCK_KEY, "1"); }catch(_){}
+      rosterEl.focus();
+    } else {
+      pwdError.style.display = "block";
+      pwdInput.value = "";
+      pwdInput.focus();
+    }
+  }
+  unlockConfirm.addEventListener("click", tryUnlockRoster);
+  pwdInput.addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); tryUnlockRoster(); } });
+
+  try{ setRosterLocked(sessionStorage.getItem(ROSTER_UNLOCK_KEY) !== "1"); }
+  catch(_){ setRosterLocked(true); }
+
+  /* ══════════════════════════════════════════════════════
+     RANGE PUNTI (input formattati con separatore migliaia)
+     ══════════════════════════════════════════════════════ */
+  function parseIntSafe(s){ const d=String(s).replace(/[^\d]/g,""); return d?parseInt(d,10):null; }
+  function fmt(n){ return (n||0).toLocaleString("it-IT"); }
+  function formatRangeInput(el){
+    const n=parseIntSafe(el.value);
+    el.value = n===null ? "" : fmt(n);
+  }
+
+  /* Persistenza range: chiave assente (null) = campo mai toccato → resta il default HTML.
+     Chiave presente ma vuota ("") = svuotato di proposito ("nessun limite") → va rispettato,
+     non ripristinato al default. Da qui l'uso di "!== null" invece di un semplice truthy check. */
+  const RANGE_STORAGE_KEYS = new Map([[minPtsEl,"legx-min-pts"], [maxPtsEl,"legx-max-pts"]]);
+  RANGE_STORAGE_KEYS.forEach((key, el)=>{
+    try{
+      const saved = localStorage.getItem(key);
+      if(saved!==null) el.value = saved;
+    }catch(_){}
+  });
+  [minPtsEl,maxPtsEl].forEach(el=>el.addEventListener("blur",()=>{
+    formatRangeInput(el);
+    try{ localStorage.setItem(RANGE_STORAGE_KEYS.get(el), el.value); }catch(_){}
+    recomputeEligibility();
+  }));
+
+  function getRange(){
+    const min=parseIntSafe(minPtsEl.value);
+    const max=parseIntSafe(maxPtsEl.value);
+    return { min: min===null?-Infinity:min, max: max===null?Infinity:max };
+  }
+
+  /* ══════════════════════════════════════════════════════
+     DRAG & DROP + FILE LIST
+     ══════════════════════════════════════════════════════ */
+  dropZone.addEventListener("dragover",  e=>{ e.preventDefault(); dropZone.classList.add("over"); });
+  dropZone.addEventListener("dragleave", ()=>dropZone.classList.remove("over"));
+  dropZone.addEventListener("drop", e=>{
+    e.preventDefault(); dropZone.classList.remove("over");
+    addFiles([...e.dataTransfer.files].filter(f=>f.type.startsWith("image/")));
+  });
+  imageInput.addEventListener("change",()=>{ addFiles([...imageInput.files]); imageInput.value=""; });
+
+  function addFiles(newFiles) {
+    newFiles.forEach(f=>{ if (!files.find(x=>x.name===f.name&&x.size===f.size)) files.push(f); });
+    renderFileList();
+    readBtn.disabled=!files.length;
+    rawDets=[]; mergedPlayers=[]; manualPlayers=[]; players=[]; winnerIdx=-1;
+    tableWrap.style.display=actions.style.display="none";
+    wbanner.style.display="none";
+    setStatus("","");
+  }
+  function renderFileList() {
+    if (!files.length){ fileListEl.style.display="none"; return; }
+    fileListEl.style.display="block";
+    fileListEl.innerHTML=files.map((f,i)=>
+      `<div class="file-item"><span>📄</span>
+       <span class="fi-name">${esc(f.name)}</span>
+       <span class="fi-status fi-pending" id="fis-${i}">In attesa</span></div>`
+    ).join("");
+  }
+  function setFileStatus(i,cls,text){
+    const el=$("fis-"+i);
+    if(el){ el.className="fi-status "+cls; el.textContent=text; }
+  }
+
+  /* ══════════════════════════════════════════════════════
+     PRE-PROCESSING immagine → 2 blob (2 filtri)
+     ══════════════════════════════════════════════════════ */
+  function loadImage(file){
+    return new Promise((resolve,reject)=>{
+      const url=URL.createObjectURL(file);
+      const img=new Image();
+      img.onload=()=>{ URL.revokeObjectURL(url); resolve(img); };   // niente memory leak
+      img.onerror=()=>{ URL.revokeObjectURL(url); reject(new Error("img load")); };
+      img.src=url;
+    });
+  }
+  function applyFilter(srcId, fn){
+    const dst=new ImageData(new Uint8ClampedArray(srcId.data), srcId.width, srcId.height);
+    const d=dst.data;
+    for(let i=0;i<d.length;i+=4){
+      const [nr,ng,nb]=fn(d[i],d[i+1],d[i+2]);
+      d[i]=nr; d[i+1]=ng; d[i+2]=nb;
+    }
+    return dst;
+  }
+  function imageDataToBlob(id){
+    canvas.width=id.width; canvas.height=id.height;
+    ctx2d.putImageData(id,0,0);
+    return new Promise(r=>canvas.toBlob(r,"image/png"));
+  }
+  async function getFilteredBlobs(file){
+    const img=await loadImage(file);
+    // upscale solo se piccola, con tetto per non saturare la RAM su mobile
+    const MAX_W=1800;
+    let scale = img.width<1000 ? 2 : 1;
+    if(img.width*scale>MAX_W) scale=MAX_W/img.width;
+    const W=Math.round(img.width*scale), H=Math.round(img.height*scale);
+    canvas.width=W; canvas.height=H;
+    ctx2d.drawImage(img,0,0,W,H);
+    const src=ctx2d.getImageData(0,0,W,H);
+
+    const f1=applyFilter(src,(r,g,b)=>{          // grayscale + contrasto
+      let v=0.299*r+0.587*g+0.114*b;
+      v=v>128?Math.min(255,v*1.45):Math.max(0,v*0.55);
+      return [v,v,v];
+    });
+    const f2=applyFilter(src,(r,g,b)=>{          // soglia luminanza
+      const v=0.299*r+0.587*g+0.114*b;
+      const t=v<155?0:255;
+      return [t,t,t];
+    });
+    return { W, H, blobs:[await imageDataToBlob(f1), await imageDataToBlob(f2)] };
+  }
+
+  /* ══════════════════════════════════════════════════════
+     OCR — un solo worker riusato (molto più veloce)
+     ══════════════════════════════════════════════════════ */
+  async function getWorker(){
+    if(ocrWorker) return ocrWorker;
+    ocrWorker=await Tesseract.createWorker("eng", 1, {
+      logger:m=>{
+        if(m.status==="recognizing text"){
+          progBar.style.width=(m.progress*100).toFixed(0)+"%";
+          progLabel.textContent=currentLabel;
+        }
+      }
+    });
+    return ocrWorker;
+  }
+  async function terminateWorker(){
+    if(ocrWorker){ try{ await ocrWorker.terminate(); }catch(_){} ocrWorker=null; }
+  }
+
+  /* Estrae tutte le parole con bounding box, robusto tra le varianti dell'output v5 */
+  function collectWords(data){
+    const out=[];
+    const push=w=>{
+      if(!w||!w.text||!w.bbox) return;
+      const {x0,y0,x1,y1}=w.bbox;
+      out.push({ text:w.text.trim(), x0,y0,x1,y1,
+        cx:(x0+x1)/2, cy:(y0+y1)/2, h:(y1-y0), conf:w.confidence??100 });
+    };
+    if(Array.isArray(data.words)&&data.words.length){ data.words.forEach(push); return out; }
+    (data.blocks||[]).forEach(b=>(b.paragraphs||[]).forEach(p=>(p.lines||[]).forEach(l=>(l.words||[]).forEach(push))));
+    return out;
+  }
+
+  /* ══════════════════════════════════════════════════════
+     ESTRAZIONE per coordinata — ancorata sui PUNTI (non sul tag)
+     ══════════════════════════════════════════════════════ */
+  const TAG_ANY = /(kingdom|kingdo|utd|valh|gladi|leg\s*x|alliance)/i;  // testo dell'alleanza, da NON prendere come nome
+
+  function extractLegxPlayers(words, W, source){
+    const found=[];
+    const ptsWords=words.filter(w => w.cx/W>0.66 && /\d/.test(w.text) && w.conf>25);
+    if(!ptsWords.length) return found;
+    ptsWords.sort((a,b)=>a.cy-b.cy);
+
+    const rows=[];
+    ptsWords.forEach(w=>{
+      const r=rows[rows.length-1];
+      if(r && Math.abs(w.cy-r.cy)<w.h*1.1){ r.items.push(w); r.cy=(r.cy*(r.items.length-1)+w.cy)/r.items.length; r.h=Math.max(r.h,w.h); }
+      else rows.push({ cy:w.cy, h:w.h, items:[w] });
+    });
+
+    rows.forEach(r=>{
+      const digits=r.items.slice().sort((a,b)=>a.cx-b.cx).map(w=>w.text).join("").replace(/[^\d]/g,"");
+      const points=digits.length>=6 ? parseInt(digits,10) : NaN;
+      if(isNaN(points)) return;
+
+      const nameWords=words.filter(w=>{
+        const fx=w.cx/W;
+        return fx>0.28 && fx<0.64 && w.conf>25 &&
+               w.cy < r.cy+0.4*r.h && w.cy > r.cy-2.0*r.h &&
+               !TAG_ANY.test(w.text) && !/^\d+$/.test(w.text);
+      }).sort((a,b)=>a.cx-b.cx);
+      if(!nameWords.length) return;
+      const name=cleanName(nameWords.map(w=>w.text).join(" "));
+      const conf=nameWords.reduce((s,w)=>s+(w.conf||0),0)/nameWords.length;
+
+      if(name && isValidName(name)) found.push({ name, points, source, conf });
+    });
+    return found;
+  }
+
+  /* Fallback testuale se l'OCR non restituisce bounding box */
+  function extractLegxFromText(text, source){
+    const lines=text.split("\n").map(l=>l.trim()).filter(Boolean);
+    const out=[];
+    lines.forEach(line=>{
+      const dg=line.replace(/[^\d]/g,"");
+      if(dg.length<6) return;
+      const points=parseInt(dg,10);
+      const name=cleanName(line.replace(TAG_ANY,"").replace(/[\d.,]/g,"").trim());
+      if(name && isValidName(name)) out.push({ name, points, source, conf:0 });
+    });
+    return out;
+  }
+
+  function cleanName(s){
+    let out = String(s)
+      .replace(/^\s*\d{1,3}\s+/,"")
+      .replace(/\bWAR\b/gi,"")
+      .replace(/[^a-zA-Z0-9 _\-.]/g,"")
+      .replace(/\s+[._\-]+(?=\s|$)/g," ")
+      .replace(/\s+/g," ").trim();
+
+    const toks = out.split(" ").filter(Boolean);
+    if(toks.length>1){
+      const kept=[];
+      toks.forEach((t,i)=>{
+        const tl=t.toLowerCase();
+        if(kept.some(k=>k.toLowerCase()===tl)) return;
+        if(t.length>=3 && toks.some((u,j)=>j!==i && u.length>t.length && u.toLowerCase().includes(tl))) return;
+        kept.push(t);
+      });
+      out = kept.join(" ").trim();
+    }
+    return out;
+  }
+  function isValidName(s){
+    if(!s||s.length<2) return false;
+    if(/^\d+$/.test(s)) return false;
+    return (s.match(/[a-zA-Z]/g)||[]).length>=2;
+  }
+  function normalizeKey(s){
+    return String(s).normalize("NFC").trim().replace(/\s+/g," ").toLowerCase();
+  }
+
+  /* ══════════════════════════════════════════════════════
+     MERGE — voto di maggioranza sui punti (robusto agli errori OCR)
+     ══════════════════════════════════════════════════════ */
+  function pickBest(entries){
+    const byName=new Map();
+    entries.forEach(e=>{
+      const name = typeof e==="string" ? e : e.name;
+      const conf = typeof e==="string" ? 0 : (e.conf||0);
+      if(!byName.has(name)) byName.set(name,{name, count:0, conf:0});
+      const g=byName.get(name); g.count++; g.conf=Math.max(g.conf, conf);
+    });
+    const tokens=s=>s.trim().split(/\s+/).filter(Boolean).length;
+    let best=null;
+    byName.forEach(g=>{
+      if(!best){ best=g; return; }
+      if(g.count!==best.count){ if(g.count>best.count) best=g; return; }
+      if(g.conf!==best.conf){ if(g.conf>best.conf) best=g; return; }
+      const tg=tokens(g.name), tb=tokens(best.name);
+      if(tg!==tb){ if(tg<tb) best=g; return; }
+      if(g.name.length<best.name.length) best=g;
+    });
+    return best ? best.name : "";
+  }
+  function levenshtein(a,b){
+    const m=a.length, n=b.length;
+    if(!m) return n; if(!n) return m;
+    let prev=[...Array(n+1).keys()], cur=new Array(n+1);
+    for(let i=1;i<=m;i++){
+      cur[0]=i;
+      for(let j=1;j<=n;j++){
+        cur[j]=Math.min(prev[j]+1, cur[j-1]+1, prev[j-1]+(a[i-1]===b[j-1]?0:1));
+      }
+      [prev,cur]=[cur,prev];
+    }
+    return prev[n];
+  }
+  function canonicalizeName(name){
+    // La lettura non viene sostituita con nomi simili, incluso il proprio nome.
+    return name;
+  }
+
+  /* Rosa dell'alleanza: nomi esatti incollati dall'utente */
+  let roster=[];
+  function loadRoster(){
+    roster=(rosterEl.value||"").split("\n").map(s=>s.trim()).filter(Boolean)
+      .map(s=>({orig:s, key:normalizeKey(s)})).filter(r=>r.key);
+  }
+  function rosterMatch(name){
+    const k=normalizeKey(name);
+    if(!k) return null;
+    const exact=roster.find(r=>r.key===k);
+    return exact ? exact.orig : null;
+  }
+
+  function bestPoints(arr){
+    const f=new Map(); arr.forEach(n=>f.set(n,(f.get(n)||0)+1));
+    let best=arr[0], bc=0;
+    f.forEach((c,n)=>{ if(c>bc||(c===bc&&n>best)){ best=n; bc=c; } });
+    return best;
+  }
+
+  /* Lista finale: identità dei nomi indipendente dalla rosa. */
+  function buildPlayers(dets){
+    // La rosa informa il badge: non cambia identità o numero dei partecipanti.
+    return mergeDetections(dets).map(p=>({ ...p, inRoster:!!rosterMatch(p.name) }));
+  }
+
+  function sameNameExact(a,b){
+    const ka=normalizeKey(a), kb=normalizeKey(b);
+    return !!ka && ka===kb;
+  }
+
+  function mergeDetections(dets){
+    const byNameAndPoints=new Map();
+    dets.forEach(d=>{
+      if(isNaN(d.points)) return;
+      const key=JSON.stringify([normalizeKey(d.name),d.points]);
+      if(!byNameAndPoints.has(key)) byNameAndPoints.set(key,{points:d.points,entries:[],sources:new Set()});
+      const g=byNameAndPoints.get(key);
+      g.entries.push({ name:d.name, conf:d.conf||0 });
+      g.sources.add(d.source);
+    });
+    let groups=[...byNameAndPoints.values()].map(g=>({
+      points:g.points,
+      name: pickBest(g.entries),
+      conf: Math.max(0, ...g.entries.map(e=>e.conf)),
+      support: g.entries.length,
+      sources: g.sources
+    }));
+
+    groups.sort((a,b)=>b.support-a.support || b.points-a.points);
+    const used=new Array(groups.length).fill(false), out=[];
+    for(let i=0;i<groups.length;i++){
+      if(used[i]) continue;
+      const cluster=[groups[i]]; used[i]=true;
+      for(let j=i+1;j<groups.length;j++){
+        if(!used[j] && sameNameExact(groups[i].name, groups[j].name)){ cluster.push(groups[j]); used[j]=true; }
+      }
+      cluster.sort((a,b)=>b.support-a.support || b.conf-a.conf || b.points-a.points);
+      const sources=new Set(); cluster.forEach(c=>c.sources.forEach(s=>sources.add(s)));
+      const clusterPts=[...new Set(cluster.map(c=>c.points))];
+      out.push({
+        name: cluster[0].name,
+        points: cluster[0].points,
+        source: [...sources][0] + (sources.size>1?` +${sources.size-1}`:""),
+        uncertain: clusterPts.length>1,                                      // stesso nome, punti diversi
+        altPoints: clusterPts.filter(v=>v!==cluster[0].points).sort((a,b)=>b-a)
+      });
+    }
+    return out.sort((a,b)=>b.points-a.points);
+  }
+
+  /* ══════════════════════════════════════════════════════
+     FLUSSO PRINCIPALE
+     ══════════════════════════════════════════════════════ */
+  readBtn.addEventListener("click", async ()=>{
+    if(!files.length) return;
+    readBtn.disabled=true;
+    rawDets=[]; mergedPlayers=[]; manualPlayers=[]; players=[]; winnerIdx=-1;
+    tableWrap.style.display=actions.style.display="none";
+    wbanner.style.display="none"; progWrap.style.display="block";
+
+    const PASS=["Filtro standard","Soglia colore"];
+    const allDets=[];
+
+    try{
+      const worker=await getWorker();
+      for(let i=0;i<files.length;i++){
+        const f=files[i];
+        setFileStatus(i,"fi-scanning","⏳ Processing…");
+        setStatus(`<span class="spinner"></span> File ${i+1}/${files.length}: ${esc(f.name)}`,"");
+        try{
+          const { W, blobs }=await getFilteredBlobs(f);
+          for(let p=0;p<blobs.length;p++){
+            currentLabel=`File ${i+1}/${files.length} · Pass ${p+1}/${blobs.length} · ${PASS[p]}`;
+            progBar.style.width="0%"; progLabel.textContent=currentLabel;
+            const { data }=await worker.recognize(blobs[p], {}, { text:true, blocks:true });
+            const words=collectWords(data);
+            const dets = words.length ? extractLegxPlayers(words, W, f.name)
+                                      : extractLegxFromText(data.text||"", f.name);
+            console.log(`[${f.name}] pass ${p+1}: ${dets.length} legX →`, dets);
+            allDets.push(...dets);
+          }
+          progBar.style.width="100%"; progLabel.textContent="";
+          const uniqInFile=new Set(allDets.filter(d=>d.source.startsWith(f.name)).map(d=>normalizeKey(d.name))).size;
+          setFileStatus(i,"fi-done",`✅ ${uniqInFile} [legX]`);
+        }catch(err){
+          console.error(err); progLabel.textContent="";
+          setFileStatus(i,"fi-error","❌ Errore");
+        }
+      }
+
+      rawDets=allDets;
+      rebuild();
+
+      if(!mergedPlayers.length){
+        setStatus("❌ Nessun membro [legX] trovato. Prova screenshot più nitidi o verifica la console (F12).","error");
+      } else {
+        recomputeEligibility();
+        tableWrap.style.display="block";
+        actions.style.display="flex";
+      }
+    }catch(err){
+      console.error(err);
+      setStatus("❌ Errore durante l'analisi. Riprova o controlla la console (F12).","error");
+    }finally{
+      progWrap.style.display="none";
+      await terminateWorker();
+      readBtn.disabled=false;
+    }
+  });
+
+  /* Fonde le letture, applica la rosa e ricalcola l'ammissibilità */
+  function rebuild(){
+    loadRoster();
+    const dets = rawDets.map(d=>{
+      const canon = canonicalizeName(d.name);
+      const m = rosterMatch(canon);
+      return { ...d, name: canon, _rosterName: m };
+    });
+    let base;
+    if(mergeToggleEl.checked){
+      base = buildPlayers(dets);
+    } else {
+      const seen=new Set();
+      base = dets.filter(d=>{
+        const k=normalizeKey(d.name)+"|"+d.points;
+        if(seen.has(k)) return false; seen.add(k); return true;
+      }).map(d=>({ name:d.name, points:d.points, source:d.source, inRoster:!!d._rosterName }))
+        .sort((a,b)=>b.points-a.points);
+    }
+    mergedPlayers = base.concat(manualPlayers);
+    // tag rosa: le righe manuali sono considerate attendibili (niente ⚠)
+    mergedPlayers.forEach(p=>{ if(p.inRoster===undefined) p.inRoster = p.manual ? true : !!rosterMatch(p.name); });
+    recomputeEligibility();
+  }
+
+  /* Verifica informativa della copertura: NON modifica i dati del sorteggio. */
+  function updateRosterCoverage(){
+    const panel=document.getElementById("rosterCoverage");
+    const summary=document.getElementById("rosterCoverageSummary");
+    const details=document.getElementById("rosterCoverageDetails");
+    const missingEl=document.getElementById("rosterCoverageMissing");
+    if(!panel || !summary || !details || !missingEl) return;
+    const uniqueRoster=new Map();
+    roster.forEach(r=>{if(!uniqueRoster.has(r.key)) uniqueRoster.set(r.key,r.orig);});
+    if(!uniqueRoster.size || !mergedPlayers.length){panel.style.display="none";return;}
+    const found=new Set();
+    mergedPlayers.forEach(p=>{
+      if(!p.name || !p.name.trim()) return;
+      const match=rosterMatch(p.name);
+      if(match) found.add(normalizeKey(match));
+    });
+    const missing=[...uniqueRoster].filter(([key])=>!found.has(key)).map(([,name])=>name);
+    panel.style.display="block";
+    summary.textContent=`${uniqueRoster.size-missing.length} di ${uniqueRoster.size} membri della rosa rilevati · ${missing.length} non rilevati`;
+    details.style.display=missing.length ? "block" : "none";
+    missingEl.textContent=missing.length ? missing.map(name=>"• "+name).join("\n") : "";
+  }
+
+  /* Ricalcola ammissibilità in base al range e ri-renderizza */
+  function drawCandidates(list){
+    const seen=new Set(), indices=[];
+    list.forEach((p,i)=>{
+      if(!p.eligible) return;
+      const key=normalizeKey(p.name);
+      if(seen.has(key)) return;
+      seen.add(key); indices.push(i);
+    });
+    return indices;
+  }
+  function cancelDraw(){
+    if(drawTimer){ clearInterval(drawTimer); drawTimer=null; }
+  }
+
+  function recomputeEligibility(){
+    cancelDraw();
+    if(!mergedPlayers.length){ players=[]; renderTable(players,-1); extractBtn.disabled=true; updateRosterCoverage(); return; }
+    const { min, max }=getRange();
+    mergedPlayers.forEach(p=>{
+      if(p.points<min){ p.eligible=false; p.reason="pochi punti"; }
+      else if(p.points>max){ p.eligible=false; p.reason="troppi punti"; }
+      else { p.eligible=true; p.reason=""; }
+    });
+    players = mergedPlayers.filter(p=>p.eligible || p.manual).sort((a,b)=>(b.points||0)-(a.points||0));
+    winnerIdx=-1; wbanner.style.display="none";
+
+    const nOk=drawCandidates(players).length;
+    const nEsclusi=mergedPlayers.filter(p=>!p.manual && !p.eligible).length;
+    renderTable(players, winnerIdx);
+    updateRosterCoverage();
+    extractBtn.disabled = nOk===0;
+    setStatus(`✅ ${nOk} partecipanti unici nel range · ${nEsclusi} righe escluse (fuori range)`, nOk?"ok":"error");
+  }
+
+  /* Rimozione mirata di UNA riga (in-place → non rigenera dai detection, preserva le modifiche manuali) */
+  function deletePlayer(p){
+    if(p.manual){ const i=manualPlayers.indexOf(p); if(i>=0) manualPlayers.splice(i,1); }
+    const j=mergedPlayers.indexOf(p); if(j>=0) mergedPlayers.splice(j,1);
+    recomputeEligibility();
+  }
+
+  function renderTable(list, highlightIdx=-1){
+    tableBody.innerHTML="";
+    list.forEach((p,i)=>{
+      const tr=document.createElement("tr");
+      tr.style.animationDelay=(i*30)+"ms";
+      if(!p.eligible) tr.classList.add("excluded");
+      if(i===highlightIdx) tr.classList.add("winner");
+
+      const okTd=document.createElement("td");
+      okTd.className="td-ok"; okTd.textContent=p.eligible?"✅":"—";
+      okTd.title=p.eligible?"Partecipa":"Escluso: "+p.reason;
+
+      const nTd=document.createElement("td"); nTd.className="td-name";
+      const cell=document.createElement("div"); cell.className="name-cell";
+      if(!p.manual && roster.length && !p.inRoster){
+        const b=document.createElement("span"); b.className="badge-warn"; b.textContent="⚠";
+        b.title="Nome non presente nella rosa — verifica la lettura; può partecipare comunque";
+        cell.appendChild(b);
+      }
+      const inp=document.createElement("input");
+      inp.type="text"; inp.className="name-input"; inp.value=p.name;
+      inp.title="Nome modificabile: correggi qui la lettura OCR";
+      inp.setAttribute("aria-label","Nome giocatore, modificabile");
+      if(p.manual) inp.placeholder="nome giocatore";
+      inp.setAttribute("spellcheck","false");
+      inp.addEventListener("change",()=>{
+        const val=inp.value.trim();
+        if(!val && !p.manual){ inp.value=p.name; return; }
+        const officialName=rosterMatch(val);
+        p.name=officialName||val;
+        p.inRoster=p.manual||!!officialName;
+        inp.value=p.name;
+        updateRosterCoverage();
+        const warning=cell.querySelector(".badge-warn");
+        if(roster.length && !p.manual && !p.inRoster && !warning){
+          const badge=document.createElement("span"); badge.className="badge-warn"; badge.textContent="⚠";
+          badge.title="Nome non presente nella rosa — verifica la lettura; può partecipare comunque";
+          cell.insertBefore(badge,inp);
+        } else if(p.inRoster && warning){
+          warning.remove();
+        }
+        if(i===winnerIdx){
+          syncWinnerName(p.name);
+        }
+      });
+      cell.appendChild(inp);
+      nTd.appendChild(cell);
+
+      const pTd=document.createElement("td"); pTd.className="td-pts";
+      const pin=document.createElement("input");
+      pin.type="text"; pin.inputMode="numeric"; pin.className="pts-input";
+      pin.placeholder="punti";
+      pin.value = p.points ? fmt(p.points) : "";
+      pin.addEventListener("change",()=>{
+        p.points=parseIntSafe(pin.value)||0;
+        p.uncertain=false; p.altPoints=[];      // l'utente ha verificato/corretto → niente più flag
+        recomputeEligibility();
+      });
+      pTd.appendChild(pin);
+      if(p.uncertain && p.altPoints && p.altPoints.length){
+        const alt=document.createElement("span"); alt.className="pts-alt";
+        alt.textContent="~ letto anche "+p.altPoints.map(fmt).join(" / ");
+        alt.title="Le letture non concordano sul punteggio — verifica prima di estrarre";
+        pTd.appendChild(alt);
+      }
+      if(!p.eligible && p.reason){
+        const rs=document.createElement("span"); rs.className="pts-reason";
+        rs.textContent=p.reason;
+        pTd.appendChild(rs);
+      }
+
+      const dTd=document.createElement("td"); dTd.className="td-del";
+      const del=document.createElement("button");
+      del.className="del-btn"; del.textContent="✕"; del.title="Rimuovi questa riga";
+      del.addEventListener("click", e=>{ e.stopPropagation(); deletePlayer(p); });
+      dTd.appendChild(del);
+
+      tr.append(okTd,nTd,pTd,dTd);
+      tableBody.appendChild(tr);
+    });
+  }
+
+  /* ══════════════════════════════════════════════════════
+     ESTRAZIONE — solo tra gli ammissibili, uniforme (crypto)
+     ══════════════════════════════════════════════════════ */
+  let currentWinnerData=null;   // dati grezzi dell'ultimo vincitore mostrato, per l'esportazione immagine
+  function showWinner(name, pts, pool, ts, restored){
+    currentWinnerData={name, pts, pool, ts};
+    wname.value=name;
+    wpts.textContent=fmt(pts)+" pt";
+    const dd=new Date(ts).toLocaleString("it-IT",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
+    wmeta.textContent=(restored?"Estrazione precedente · ":"")+"Sorteggio uniforme tra "+pool+" ammissibili · "+dd;
+    wbanner.style.display="block";
+    if(!restored) wbanner.scrollIntoView({behavior:"smooth",block:"nearest"});
+  }
+
+  function syncWinnerName(name){
+    if(!currentWinnerData) return;
+    currentWinnerData.name=name;
+    wname.value=name;
+    // Mantieni coerenti anche la riga in tabella e la voce dello storico.
+    if(winnerIdx>=0 && players[winnerIdx]){
+      const p=players[winnerIdx];
+      p.name=name;
+      const row=tableBody.children[winnerIdx];
+      const input=row?.querySelector(".name-input");
+      if(input) input.value=name;
+    }
+    try{
+      const hist=loadWinnerHistory();
+      const entry=hist.find(h=>h.ts===currentWinnerData.ts);
+      if(entry){
+        entry.name=name;
+        localStorage.setItem(WINNER_HISTORY_KEY,JSON.stringify(hist));
+        renderHistory();
+      }
+    }catch(_){}
+  }
+
+  wname.addEventListener("change",()=>{
+    const typed=wname.value.trim();
+    if(!typed){ wname.value=currentWinnerData?.name||""; return; }
+    const officialName=rosterMatch(typed);
+    const name=officialName||typed;
+    if(winnerIdx>=0 && players[winnerIdx]){
+      const p=players[winnerIdx];
+      const row=tableBody.children[winnerIdx];
+      const cell=row?.querySelector(".name-cell");
+      p.name=name;
+      p.inRoster=p.manual||!!officialName;
+      if(cell){
+        const warning=cell.querySelector(".badge-warn");
+        if(roster.length && !p.manual && !p.inRoster && !warning){
+          const badge=document.createElement("span"); badge.className="badge-warn"; badge.textContent="⚠";
+          badge.title="Nome non presente nella rosa — verifica la lettura; può partecipare comunque";
+          cell.insertBefore(badge,cell.querySelector(".name-input"));
+        } else if(p.inRoster && warning){
+          warning.remove();
+        }
+        const rowInput=cell.querySelector(".name-input");
+        if(rowInput) rowInput.value=name;
+      }
+    }
+    syncWinnerName(name);
+  });
+
+  /* ══════════════════════════════════════════════════════
+     IMMAGINE DEL VINCITORE — disegnata a mano su <canvas>, non "fotografata"
+     dal DOM (niente html2canvas): zero dipendenze esterne, zero rischio che
+     il font Google non sia ancora caricato al momento dello scatto (bug
+     comune di html2canvas), funziona identica su ogni browser/dispositivo.
+     ══════════════════════════════════════════════════════ */
+  function sanitizeFilename(s){
+    return String(s).replace(/[\\/:*?"<>|]+/g,"_").trim() || "vincitore";
+  }
+  function drawRoundedRect(ctx,x,y,w,h,r){
+    ctx.beginPath();
+    ctx.moveTo(x+r,y);
+    ctx.arcTo(x+w,y,x+w,y+h,r);
+    ctx.arcTo(x+w,y+h,x,y+h,r);
+    ctx.arcTo(x,y+h,x,y,r);
+    ctx.arcTo(x,y,x+w,y,r);
+    ctx.closePath();
+  }
+  function fitFontSize(ctx,text,maxWidth,startSize,minSize,weight){
+    let size=startSize;
+    while(size>minSize){
+      ctx.font=`${weight} ${size}px "Rajdhani", sans-serif`;
+      if(ctx.measureText(text).width<=maxWidth) break;
+      size-=2;
+    }
+    // rete di sicurezza: se anche al minimo "estetico" il testo non entra (nome anomalo,
+    // scheda stretta), continua a restringere fino a un pavimento tecnico — meglio un
+    // testo piccolissimo che uno tagliato fuori dai bordi
+    while(size>8){
+      ctx.font=`${weight} ${size}px "Rajdhani", sans-serif`;
+      if(ctx.measureText(text).width<=maxWidth) break;
+      size-=2;
+    }
+    return size;
+  }
+  async function downloadWinnerImage(){
+    if(!currentWinnerData) return;
+    const { name, pts, pool, ts } = currentWinnerData;
+    try{ if(document.fonts && document.fonts.ready) await document.fonts.ready; }catch(_){}
+
+    // "chi ha condotto l'estrazione" = valore ATTUALE del campo "Il tuo nome" (non quello
+    // salvato al momento dell'estrazione): se lo cambi, la prossima immagine riflette il nuovo nome
+    const doneBy = (myNameEl.value||"").trim();
+
+    // Layout costruito sulle dimensioni REALI del testo (measureText con bounding box),
+    // non su margini indovinati: elimina lo spazio vuoto sproporzionato lamentato su
+    // telefono, perché ogni riga occupa solo lo spazio che le serve davvero + un piccolo
+    // respiro fisso. SCALE=2 → risoluzione raddoppiata, testo nitido anche ingrandito.
+    // Larghezza ridotta rispetto alle versioni precedenti (era 900): un formato meno
+    // "panoramico", più vicino a una foto normale (4:3), riceve un'anteprima grande nelle
+    // app di chat invece della miniatura ridotta riservata alle immagini molto larghe.
+    // TUTTE le righe (non solo il nome) sono auto-adattate alla larghezza: restringere la
+    // scheda non rischia più di tagliare il branding o le altre scritte a dimensione fissa.
+    const SCALE=2;
+    const W=620*SCALE, pad=22*SCALE, edgeInset=22*SCALE;
+    const mc=document.createElement("canvas").getContext("2d");
+    function lineMetrics(text, font){
+      mc.font=font;
+      const tm=mc.measureText(text);
+      const asc=tm.actualBoundingBoxAscent || parseInt(font,10)*0.78;
+      const desc=tm.actualBoundingBoxDescent || parseInt(font,10)*0.22;
+      return { asc, desc };
+    }
+    const textMaxWidth = W-pad*2-56*SCALE;
+
+    const brandText="⚔ [legX] VALHALLA GLADIATORS";
+    const brandSize=fitFontSize(mc,brandText,textMaxWidth,26*SCALE,14*SCALE,"700");
+    const brandFont=`700 ${brandSize}px "Rajdhani", sans-serif`;
+
+    const labelText="🎰 VINCITORE ESTRATTO";
+    const labelSize=fitFontSize(mc,labelText,textMaxWidth,23*SCALE,13*SCALE,"600");
+    const labelFont=`600 ${labelSize}px "Rajdhani", sans-serif`;
+
+    const nameLabel="🏆 "+name;
+    const nameSize=fitFontSize(mc,nameLabel,textMaxWidth,82*SCALE,32*SCALE,"700");
+    const nameFont=`700 ${nameSize}px "Rajdhani", sans-serif`;
+
+    const ptsText=fmt(pts)+" pt";
+    const ptsSize=fitFontSize(mc,ptsText,textMaxWidth,42*SCALE,22*SCALE,"700");
+    const ptsFont=`700 ${ptsSize}px "Share Tech Mono", monospace`;
+
+    const dd=new Date(ts).toLocaleString("it-IT",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
+    const metaText=`Sorteggio uniforme tra ${pool} ammissibili · ${dd}`;
+    const metaSize=fitFontSize(mc,metaText,textMaxWidth,20*SCALE,11*SCALE,"500");
+    const metaFont=`500 ${metaSize}px "Rajdhani", sans-serif`;
+
+    const footerText=`Estrazione effettuata da ${doneBy}`+(doneBy.toLowerCase()==="rebysa" ? " 🌹" : "");
+    const footerSize=fitFontSize(mc,footerText,textMaxWidth,21*SCALE,12*SCALE,"600");
+    const footerFont=`600 ${footerSize}px "Rajdhani", sans-serif`;
+
+    const mBrand=lineMetrics(brandText, brandFont);
+    const mLabel=lineMetrics(labelText, labelFont);
+    const mName=lineMetrics(nameLabel, nameFont);
+    const mPts=lineMetrics(ptsText, ptsFont);
+    const mMeta=lineMetrics(metaText, metaFont);
+    const mFooter=doneBy ? lineMetrics(footerText, footerFont) : null;
+
+    // avanzamento riga = discesa della riga precedente + un piccolo respiro fisso + salita della prossima
+    let y=pad+edgeInset+mBrand.asc;
+    const yBrand=y; y+=mBrand.desc+14*SCALE+mLabel.asc;
+    const yLabel=y; y+=mLabel.desc+22*SCALE+mName.asc;
+    const yName=y; y+=mName.desc+18*SCALE+mPts.asc;
+    const yPts=y; y+=mPts.desc+14*SCALE+mMeta.asc;
+    const yMeta=y; y+=mMeta.desc;
+    let yFooter=null, dividerY=null;
+    if(mFooter){
+      dividerY=y+16*SCALE;
+      y=dividerY+14*SCALE+mFooter.asc;
+      yFooter=y; y+=mFooter.desc;
+    }
+    const H=y+edgeInset+pad;
+
+    const cnv=document.createElement("canvas");
+    cnv.width=W; cnv.height=H;
+    const c=cnv.getContext("2d");
+
+    // sfondo
+    c.fillStyle="#090e1a"; c.fillRect(0,0,W,H);
+    const glow=c.createRadialGradient(W/2,H*0.32,20*SCALE,W/2,H*0.32,W*0.6);
+    glow.addColorStop(0,"rgba(245,200,66,0.14)"); glow.addColorStop(1,"rgba(245,200,66,0)");
+    c.fillStyle=glow; c.fillRect(0,0,W,H);
+
+    // scheda
+    drawRoundedRect(c,pad,pad,W-pad*2,H-pad*2,20*SCALE);
+    c.fillStyle="rgba(245,200,66,0.08)"; c.fill();
+    c.lineWidth=2*SCALE; c.strokeStyle="rgba(245,200,66,0.4)"; c.stroke();
+
+    c.textAlign="center";
+
+    c.fillStyle="#38bdf8"; c.font=brandFont;
+    c.fillText(brandText, W/2, yBrand);
+
+    c.fillStyle="#a8b8d0"; c.font=labelFont;
+    c.fillText(labelText, W/2, yLabel);
+
+    c.fillStyle="#f5c842"; c.font=nameFont;
+    c.fillText(nameLabel, W/2, yName);
+
+    c.fillStyle="#38bdf8"; c.font=ptsFont;
+    c.fillText(ptsText, W/2, yPts);
+
+    c.fillStyle="#4a6080"; c.font=metaFont;
+    c.fillText(metaText, W/2, yMeta);
+
+    // footer "estrazione effettuata da" — solo se il campo "Il tuo nome" è compilato
+    if(yFooter!==null){
+      c.strokeStyle="#1e3050"; c.lineWidth=1*SCALE;
+      c.beginPath(); c.moveTo(pad+80*SCALE, dividerY); c.lineTo(W-pad-80*SCALE, dividerY); c.stroke();
+      c.fillStyle="#a8b8d0"; c.font=footerFont;
+      c.fillText(footerText, W/2, yFooter);
+    }
+
+    const blob = await new Promise(resolve => cnv.toBlob(resolve, "image/png"));
+    if(!blob) return;
+    const url=URL.createObjectURL(blob);
+    const stamp=new Date(ts);
+    const pad2=n=>String(n).padStart(2,"0");
+    const fname=`legX-vincitore-${sanitizeFilename(name)}-${stamp.getFullYear()}${pad2(stamp.getMonth()+1)}${pad2(stamp.getDate())}-${pad2(stamp.getHours())}${pad2(stamp.getMinutes())}.png`;
+    const a=document.createElement("a");
+    a.href=url; a.download=fname;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 4000);
+  }
+  saveImgBtn.addEventListener("click", downloadWinnerImage);
+
+  /* ══════════════════════════════════════════════════════
+     STORICO VINCITORI — puro registro, non influenza in alcun modo
+     l'ammissibilità o il sorteggio (che resta uniforme tra tutti gli
+     ammissibili di OGNI estrazione, senza escludere chi ha già vinto).
+     ══════════════════════════════════════════════════════ */
+  const WINNER_HISTORY_KEY = "legx-winner-history";
+  const WINNER_DISMISSED_KEY = "legx-winner-dismissed-ts";
+  const WINNER_HISTORY_MAX = 100;   // tetto di sicurezza, non deve crescere all'infinito
+
+  function loadWinnerHistory(){
+    try{ return JSON.parse(localStorage.getItem(WINNER_HISTORY_KEY) || "[]"); }
+    catch(_){ return []; }
+  }
+  function saveWinner(name, pts, pool, ts){
+    try{
+      const hist = loadWinnerHistory();
+      hist.push({name, pts, pool, ts});
+      while(hist.length > WINNER_HISTORY_MAX) hist.shift();
+      localStorage.setItem(WINNER_HISTORY_KEY, JSON.stringify(hist));
+    }catch(_){}
+    renderHistory();
+  }
+  function renderHistory(){
+    const hist = loadWinnerHistory().slice().reverse();   // più recenti in cima
+    if(!hist.length){
+      historyList.innerHTML = `<div class="history-empty">Nessuna estrazione ancora registrata.</div>`;
+      return;
+    }
+    historyList.innerHTML = hist.map(h=>{
+      const dd = new Date(h.ts).toLocaleString("it-IT",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
+      return `<div class="history-row">
+        <span class="history-name">🏆 ${esc(h.name)}</span>
+        <span class="history-pts">${fmt(h.pts)} pt</span>
+        <span class="history-date">${dd}</span>
+      </div>`;
+    }).join("");
+  }
+  historyBtn.addEventListener("click", ()=>{
+    const showing = historyPanel.style.display === "block";
+    historyPanel.style.display = showing ? "none" : "block";
+    if(!showing){ renderHistory(); historyPanel.scrollIntoView({behavior:"smooth", block:"nearest"}); }
+  });
+  historyClearBtn.addEventListener("click", ()=>{
+    if(!confirm("Cancellare tutto lo storico delle estrazioni passate? L'azione non è reversibile.")) return;
+    try{ localStorage.removeItem(WINNER_HISTORY_KEY); localStorage.removeItem(WINNER_DISMISSED_KEY); }catch(_){}
+    renderHistory();
+  });
+
+
+  /* sposta solo la classe .winner sulle righe già presenti — niente ricostruzione della tabella
+     (evita il "lampeggio a righe vuote" su mobile, causato dal riavvio dell'animazione d'ingresso) */
+  function highlightRow(idx){
+    const trs=tableBody.children;
+    for(let i=0;i<trs.length;i++) trs[i].classList.toggle("winner", i===idx);
+  }
+
+  extractBtn.addEventListener("click",()=>{
+    if(drawTimer) return;                                       // estrazione già in corso → ignora click ripetuti
+    const eligibleIdx=drawCandidates(players);
+    if(!eligibleIdx.length) return;
+    extractBtn.disabled=true;
+    let ticks=0;
+    drawTimer=setInterval(()=>{
+      highlightRow(eligibleIdx[randInt(eligibleIdx.length)]);   // solo evidenzia
+      if(++ticks>=20){
+        clearInterval(drawTimer); drawTimer=null;
+        const finalEligibleIdx=drawCandidates(players);
+        if(!finalEligibleIdx.length){ extractBtn.disabled=true; return; }
+        winnerIdx=finalEligibleIdx[randInt(finalEligibleIdx.length)];
+        const w=players[winnerIdx];
+        if(!w){ extractBtn.disabled=false; return; }            // tabella svuotata nel frattempo (es. reset)
+        highlightRow(winnerIdx);
+        const ts=Date.now();
+        showWinner(w.name, w.points, finalEligibleIdx.length, ts, false);
+        saveWinner(w.name, w.points, finalEligibleIdx.length, ts);
+        extractBtn.disabled=false;
+      }
+    },80);
+  });
+
+  addBtn.addEventListener("click", ()=>{
+    manualPlayers.push({ name:"", points:0, source:"manuale", manual:true, inRoster:true });
+    rebuild();
+    const rows=tableBody.querySelectorAll("tr");
+    rows[rows.length-1]?.querySelector(".name-input")?.focus();
+  });
+
+  resetBtn.addEventListener("click", async ()=>{
+    cancelDraw();
+    files=[]; rawDets=[]; mergedPlayers=[]; manualPlayers=[]; players=[]; winnerIdx=-1;
+    fileListEl.style.display=tableWrap.style.display=actions.style.display="none";
+    wbanner.style.display="none"; readBtn.disabled=true; setStatus("","");
+    historyPanel.style.display="none";                    // Reset pulisce la sessione corrente, non lo storico
+    updateRosterCoverage();
+    await terminateWorker();
+  });
+
+  wclose.addEventListener("click", ()=>{
+    wbanner.style.display="none";
+    try{                                                   // "chiudi" = non ripresentarlo al prossimo refresh,
+      const hist = loadWinnerHistory();                     // ma la voce resta nello storico permanente
+      const last = hist[hist.length-1];
+      if(last) localStorage.setItem(WINNER_DISMISSED_KEY, String(last.ts));
+    }catch(_){}
+  });
+
+  copyBtn.addEventListener("click",()=>{
+    if(!players.length) return;
+    const csv="Nome,Punti,Ammissibile\n"+players.map(p=>
+      `${p.name},${p.points},${p.eligible?"si":"no"}`).join("\n");
+    navigator.clipboard.writeText(csv).then(()=>{
+      copyBtn.textContent="✅ Copiato!";
+      setTimeout(()=>{ copyBtn.textContent="📋 Copia CSV"; },2000);
+    });
+  });
+
+  /* migrazione una tantum dal vecchio formato a singolo slot (v4.1 e precedenti) allo storico */
+  try{
+    const old = localStorage.getItem("legx-last-winner");
+    if(old && loadWinnerHistory().length===0){
+      const parsed = JSON.parse(old);
+      if(parsed && parsed.name) saveWinner(parsed.name, parsed.pts, parsed.pool, parsed.ts);
+    }
+    localStorage.removeItem("legx-last-winner");
+  }catch(_){}
+
+  /* ripristina l'ultimo vincitore dopo un refresh accidentale — solo se non è già stato
+     chiuso esplicitamente con la ✕ (in quel caso resta comunque nello storico permanente) */
+  try{
+    const hist = loadWinnerHistory();
+    const last = hist[hist.length-1];
+    const dismissedTs = localStorage.getItem(WINNER_DISMISSED_KEY);
+    if(last && String(last.ts) !== dismissedTs) showWinner(last.name, last.pts, last.pool, last.ts, true);
+  }catch(_){}
+
+  function setStatus(html,cls){ statusDiv.innerHTML=html; statusDiv.className=cls; }
+  function esc(s){ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+</script>
+
+
+<script>
+  function showOcrReviews(reviews){
+    const panel=$("rosterOcrReview"), rows=$("rosterOcrReviewRows");
+    rows.replaceChildren();
+    const valid=Array.isArray(reviews)?reviews.filter(r=>r && typeof r.name==="string" && Array.isArray(r.alternatives)):[];
+    panel.hidden=valid.length===0;
+    $("rosterOcrReviewTitle").textContent=valid.length+" letture da verificare · confronta con il ritaglio";
+    valid.forEach(review=>{
+      const card=document.createElement("div");card.style.cssText="margin-top:12px;padding:10px;border:1px solid var(--border);border-radius:10px";
+      const label=document.createElement("p");label.textContent=review.name;card.appendChild(label);
+      if(typeof review.thumbnail==="string" && review.thumbnail.length<250000 && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(review.thumbnail)){
+        const img=document.createElement("img");img.src=review.thumbnail;img.alt="Nome originale nella classifica";
+        img.style.cssText="display:block;width:100%;height:auto;margin:8px 0;border-radius:6px";card.appendChild(img);
+      }
+      const options=document.createElement("p");options.style.color="var(--silver)";
+      options.textContent="Altre letture: "+review.alternatives.filter(n=>typeof n==="string").join(" / ");card.appendChild(options);
+      rows.appendChild(card);
+    });
+  }
+
+  /* Scansione dei soli nomi: apre la revisione senza dipendere dai punti. */
+  window.legxReceiveRosterScan = function(payload) {
+    try {
+      const parsed=typeof payload==="string" ? JSON.parse(payload) : payload;
+      if(!parsed || parsed.schema!=="legx-roster-scan-v1" || !Array.isArray(parsed.names))
+        throw new Error("Formato scansione nomi non riconosciuto");
+      const names=uniqueRosterNames(parsed.names.filter(n=>typeof n==="string"));
+      if(!names.length) throw new Error("Nessun nome acquisito");
+      showOcrReviews(parsed.reviews);
+      rosterScanSourceNames=names;
+      scanRosterPanel.hidden=false;
+      scanRosterNames.value=names.join("\n");
+      showRosterScanChanges();
+      scanRosterMessage.textContent="Scansione nomi importata. Controlla aggiunte e rimozioni, correggi l’elenco e sblocca la rosa prima di salvare.";
+      scanRosterPanel.scrollIntoView({behavior:"smooth",block:"start"});
+      return true;
+    } catch(e) { setStatus("Errore importazione nomi: "+esc(String(e.message||e)),"error"); return false; }
+  };
+
+  /* Importazione dall'app Android. Non cambia il sorteggio esistente. */
+  window.legxReceiveScan = function(payload) {
+    try {
+      const parsed = typeof payload === 'string' ? JSON.parse(payload) : payload;
+      if (!parsed || parsed.schema !== 'legx-scanner-v1' || !Array.isArray(parsed.players)) throw new Error('Formato scanner non riconosciuto');
+      const incoming = parsed.players.filter(p => p && typeof p.name === 'string' && p.name.trim().length > 0 && Number.isSafeInteger(p.points) && p.points >= 0).map(p => ({name:p.name.trim(),points:p.points,source:'android-live-scan',conf:0}));
+      if (!incoming.length) { setStatus('Nessun giocatore valido da importare.', 'error'); return false; }
+      // Sostituisce la sessione corrente: niente risultati vecchi mescolati ai nuovi.
+      rosterScanSourceNames=null;
+      files=[]; rawDets=incoming; mergedPlayers=[]; manualPlayers=[]; players=[]; winnerIdx=-1;
+      fileListEl.style.display='none'; wbanner.style.display='none'; readBtn.disabled=true;
+      rebuild();
+      tableWrap.style.display='block'; actions.style.display='flex';
+      const notice=document.getElementById('nativeImportNotice');
+      notice.style.display='block';
+      notice.innerHTML='<strong>Scansione Android importata:</strong> '+incoming.length+' letture. Verifica i nomi, i punteggi e l’appartenenza a [legX] prima di estrarre: il controllo automatico della spunta è ancora sperimentale.';
+      notice.scrollIntoView({behavior:'smooth',block:'start'});
+      return true;
+    } catch (e) { setStatus('Errore importazione scanner: '+String(e.message||e), 'error'); return false; }
+  };
+</script>
+</body>
+</html>
